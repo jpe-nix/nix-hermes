@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.32.0](https://github.com/jpe-nix/nix-hermes/compare/nix-hermes-v0.31.0...nix-hermes-v0.32.0) (2026-12-14)
+
+
+### Features
+
+* **youtrack-tools:** add deterministic YouTrack tools ([#287](https://github.com/jpe-nix/nix-hermes/issues/287)) ([41731ed](https://github.com/jpe-nix/nix-hermes/commit/41731ed50e98cdf9a12f7c46d2889b349dfe8f82))
+* **youtrack-tools:** deterministic paging, set-parent and remove-link tools ([41731ed](https://github.com/jpe-nix/nix-hermes/commit/41731ed50e98cdf9a12f7c46d2889b349dfe8f82))
+
 ## [0.31.0](https://github.com/jpe-nix/nix-hermes/compare/nix-hermes-v0.30.1...nix-hermes-v0.31.0) (2026-12-14)
 
 
