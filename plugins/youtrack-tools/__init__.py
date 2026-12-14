@@ -114,7 +114,11 @@ def _request(
                 raw = response.read()
             break
         except HTTPError as error:
-            retryable = error.code in _RETRYABLE_STATUS_CODES and attempt < _MAX_REQUEST_ATTEMPTS - 1
+            retryable = (
+                error.code in _RETRYABLE_STATUS_CODES
+                and (method.upper() == "GET" or error.code == 429)
+                and attempt < _MAX_REQUEST_ATTEMPTS - 1
+            )
             delay = _retry_delay(error, attempt + 1) if retryable else None
             error.close()
             if not retryable:

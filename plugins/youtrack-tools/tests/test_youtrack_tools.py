@@ -95,6 +95,32 @@ class YouTrackTests(unittest.TestCase):
         urlopen_mock.assert_called_once()
         sleep_mock.assert_not_called()
 
+    def test_request_does_not_retry_post_after_server_error(self) -> None:
+        with (
+            patch.dict(os.environ, _ENV),
+            patch.object(youtrack, "urlopen", side_effect=_http_error(503)) as urlopen_mock,
+            patch.object(youtrack.time, "sleep") as sleep_mock,
+        ):
+            with self.assertRaises(youtrack._RequestError):
+                youtrack._request("POST", "/api/issues", payload={"summary": "A task"})
+
+        urlopen_mock.assert_called_once()
+        self.assertEqual(urlopen_mock.call_args.args[0].get_method(), "POST")
+        sleep_mock.assert_not_called()
+
+    def test_request_retries_post_after_rate_limit(self) -> None:
+        with (
+            patch.dict(os.environ, _ENV),
+            patch.object(youtrack, "urlopen", side_effect=[_http_error(429), _Response({"idReadable": "PRJ-1"})]) as urlopen_mock,
+            patch.object(youtrack.time, "sleep") as sleep_mock,
+        ):
+            result = youtrack._request("POST", "/api/issues", payload={"summary": "A task"})
+
+        self.assertEqual(result, {"idReadable": "PRJ-1"})
+        self.assertEqual(urlopen_mock.call_count, 2)
+        self.assertTrue(all(call.args[0].get_method() == "POST" for call in urlopen_mock.call_args_list))
+        sleep_mock.assert_called_once_with(2)
+
     def test_page_builds_url_and_maps_custom_fields(self) -> None:
         response = [
             {
