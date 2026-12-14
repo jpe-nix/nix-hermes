@@ -5,8 +5,9 @@ from __future__ import annotations
 import importlib.util
 import json
 import os
-from pathlib import Path
 import unittest
+from io import BytesIO
+from pathlib import Path
 from unittest.mock import patch
 from urllib.error import HTTPError
 from urllib.parse import parse_qs, urlparse
@@ -36,7 +37,24 @@ class _Response:
 
 def _http_error(status: int, retry_after: str | None = None) -> HTTPError:
     headers = {"Retry-After": retry_after} if retry_after is not None else {}
-    return HTTPError("https://youtrack.example", status, "request failed", headers, None)
+    return HTTPError("https://youtrack.example", status, "request failed", headers, BytesIO())
+
+
+def _projects_response() -> _Response:
+    return _Response([{"id": "0-1", "shortName": "PRJ"}])
+
+
+def _project_fields_response() -> _Response:
+    return _Response(
+        [
+            {
+                "id": "0-2",
+                "$type": "EnumProjectCustomField",
+                "field": {"name": "Type", "fieldType": {"isMultiValue": False}},
+                "bundle": {"values": [{"name": "Task"}, {"name": "Bug"}]},
+            }
+        ]
+    )
 
 
 class YouTrackTests(unittest.TestCase):
@@ -170,6 +188,255 @@ class YouTrackTests(unittest.TestCase):
         self.assertEqual(result["next_cursor"], 150)
         self.assertEqual(len(result["items"]), 50)
 
+    def test_create_issues_creates_three_server_keyed_issues_and_reads_them_back(self) -> None:
+        readback = [
+            {"idReadable": f"PRJ-{index}", "summary": summary, "created": 1_000_001, "links": []}
+            for index, summary in enumerate(("First", "Second", "Third"), start=1)
+        ]
+        responses = [
+            _projects_response(),
+            _project_fields_response(),
+            _Response([]),
+            _Response([]),
+            _Response([]),
+            _Response({"idReadable": "PRJ-1"}),
+            _Response({"idReadable": "PRJ-2"}),
+            _Response({"idReadable": "PRJ-3"}),
+            _Response(readback),
+        ]
+        items = [
+            {"summary": "First", "description": "First description", "fields": {"Type": "Task"}},
+            {"summary": "Second", "fields": {"Type": "Bug"}},
+            {"summary": "Third"},
+        ]
+        with (
+            patch.dict(os.environ, _ENV),
+            patch.object(youtrack.time, "time", return_value=1_000),
+            patch.object(youtrack, "urlopen", side_effect=responses) as urlopen_mock,
+        ):
+            result = youtrack.youtrack_create_issues("PRJ", items)
+
+        self.assertEqual(
+            result,
+            {
+                "ok": True,
+                "items": [
+                    {"id": "PRJ-1", "summary": "First", "status": "created", "parent": None},
+                    {"id": "PRJ-2", "summary": "Second", "status": "created", "parent": None},
+                    {"id": "PRJ-3", "summary": "Third", "status": "created", "parent": None},
+                ],
+                "created": 3,
+                "existing": 0,
+            },
+        )
+        requests = [call.args[0] for call in urlopen_mock.call_args_list]
+        create_requests = [request for request in requests if request.method == "POST"]
+        self.assertEqual(len(create_requests), 3)
+        self.assertEqual(
+            json.loads(create_requests[0].data),
+            {
+                "project": {"id": "0-1"},
+                "summary": "First",
+                "customFields": [
+                    {"name": "Type", "$type": "SingleEnumIssueCustomField", "value": {"name": "Task"}}
+                ],
+                "description": "First description",
+            },
+        )
+        self.assertEqual(requests[-1].method, "GET")
+        self.assertEqual(urlopen_mock.call_count, 9)
+
+    def test_create_issues_reports_existing_exact_summary_without_creating(self) -> None:
+        with (
+            patch.dict(os.environ, _ENV),
+            patch.object(
+                youtrack,
+                "urlopen",
+                side_effect=[
+                    _projects_response(),
+                    _project_fields_response(),
+                    _Response([{"idReadable": "PRJ-9", "summary": "Same summary"}]),
+                ],
+            ) as urlopen_mock,
+        ):
+            result = youtrack.youtrack_create_issues("PRJ", [{"summary": "Same summary"}])
+
+        self.assertEqual(
+            result,
+            {
+                "ok": True,
+                "items": [{"id": "PRJ-9", "summary": "Same summary", "status": "exists"}],
+                "created": 0,
+                "existing": 1,
+            },
+        )
+        self.assertEqual(urlopen_mock.call_count, 3)
+        self.assertTrue(all(call.args[0].method == "GET" for call in urlopen_mock.call_args_list))
+
+    def test_create_issues_rejects_unknown_field_value_before_creation(self) -> None:
+        with (
+            patch.dict(os.environ, _ENV),
+            patch.object(
+                youtrack,
+                "urlopen",
+                side_effect=[_projects_response(), _project_fields_response()],
+            ) as urlopen_mock,
+        ):
+            result = youtrack.youtrack_create_issues(
+                "PRJ", [{"summary": "Bad value", "fields": {"Type": "Not a type"}}]
+            )
+
+        self.assertEqual(
+            result,
+            {
+                "ok": False,
+                "error": "invalid-field",
+                "problems": [{"field": "Type", "value": "Not a type", "allowed": ["Task", "Bug"]}],
+            },
+        )
+        self.assertEqual(urlopen_mock.call_count, 2)
+
+    def test_create_issues_rejects_more_than_twenty_items_without_http(self) -> None:
+        items = [{"summary": f"Issue {index}"} for index in range(21)]
+        with (
+            patch.dict(os.environ, _ENV),
+            patch.object(youtrack, "urlopen") as urlopen_mock,
+        ):
+            result = youtrack.youtrack_create_issues("PRJ", items)
+
+        self.assertEqual(
+            result,
+            {
+                "ok": False,
+                "error": "too-many",
+                "count": 21,
+                "message": "Split the request into groups of at most 20, such as one epic or one type each.",
+            },
+        )
+        urlopen_mock.assert_not_called()
+
+    def test_create_issues_fails_when_server_response_has_no_readable_key(self) -> None:
+        with (
+            patch.dict(os.environ, _ENV),
+            patch.object(
+                youtrack,
+                "urlopen",
+                side_effect=[
+                    _projects_response(),
+                    _project_fields_response(),
+                    _Response([]),
+                    _Response({"id": "internal-id"}),
+                ],
+            ) as urlopen_mock,
+        ):
+            result = youtrack.youtrack_create_issues("PRJ", [{"summary": "No key"}])
+
+        self.assertEqual(
+            result,
+            {"ok": False, "error": "request-failed", "items": [], "created": 0, "existing": 0},
+        )
+        self.assertEqual(urlopen_mock.call_count, 4)
+
+    def test_create_issues_does_not_report_ok_when_readback_is_older_than_call(self) -> None:
+        with (
+            patch.dict(os.environ, _ENV),
+            patch.object(youtrack.time, "time", return_value=1_000),
+            patch.object(
+                youtrack,
+                "urlopen",
+                side_effect=[
+                    _projects_response(),
+                    _project_fields_response(),
+                    _Response([]),
+                    _Response({"idReadable": "PRJ-1"}),
+                    _Response(
+                        [{"idReadable": "PRJ-1", "summary": "Old", "created": 999_999, "links": []}]
+                    ),
+                ],
+            ),
+        ):
+            result = youtrack.youtrack_create_issues("PRJ", [{"summary": "Old"}])
+
+        self.assertEqual(result["ok"], False)
+        self.assertEqual(result["error"], "readback-mismatch")
+        self.assertEqual(result["items"][0]["status"], "mismatch")
+
+    def test_create_issues_sets_parent_for_all_created_issues_in_one_command(self) -> None:
+        readback = [
+            {
+                "idReadable": f"PRJ-{index}",
+                "summary": summary,
+                "created": 1_000_001,
+                "links": [
+                    {
+                        "direction": "INWARD",
+                        "linkType": {"name": "Subtask"},
+                        "issues": [{"idReadable": "PRJ-90"}],
+                    }
+                ],
+            }
+            for index, summary in enumerate(("First", "Second"), start=1)
+        ]
+        responses = [
+            _projects_response(),
+            _project_fields_response(),
+            _Response([]),
+            _Response([]),
+            _Response({"idReadable": "PRJ-1"}),
+            _Response({"idReadable": "PRJ-2"}),
+            _Response({}),
+            _Response(readback),
+        ]
+        with (
+            patch.dict(os.environ, _ENV),
+            patch.object(youtrack.time, "time", return_value=1_000),
+            patch.object(youtrack, "urlopen", side_effect=responses) as urlopen_mock,
+        ):
+            result = youtrack.youtrack_create_issues(
+                "PRJ", [{"summary": "First"}, {"summary": "Second"}], parent="PRJ-90"
+            )
+
+        command_requests = [
+            call.args[0]
+            for call in urlopen_mock.call_args_list
+            if call.args[0].full_url.endswith("/api/commands")
+        ]
+        self.assertEqual(len(command_requests), 1)
+        self.assertEqual(
+            json.loads(command_requests[0].data),
+            {
+                "query": "subtask of PRJ-90",
+                "issues": [{"idReadable": "PRJ-1"}, {"idReadable": "PRJ-2"}],
+            },
+        )
+        self.assertEqual([row["parent"] for row in result["items"]], ["PRJ-90", "PRJ-90"])
+
+    def test_create_issues_returns_rows_completed_before_a_later_create_failure(self) -> None:
+        readback = [{"idReadable": "PRJ-1", "summary": "First", "created": 1_000_001, "links": []}]
+        with (
+            patch.dict(os.environ, _ENV),
+            patch.object(youtrack.time, "time", return_value=1_000),
+            patch.object(
+                youtrack,
+                "urlopen",
+                side_effect=[
+                    _projects_response(),
+                    _project_fields_response(),
+                    _Response([]),
+                    _Response([]),
+                    _Response({"idReadable": "PRJ-1"}),
+                    _http_error(400),
+                    _Response(readback),
+                ],
+            ),
+        ):
+            result = youtrack.youtrack_create_issues("PRJ", [{"summary": "First"}, {"summary": "Second"}])
+
+        self.assertEqual(result["ok"], False)
+        self.assertEqual(result["error"], "request-failed")
+        self.assertEqual(result["created"], 1)
+        self.assertEqual(result["items"], [{"id": "PRJ-1", "summary": "First", "status": "created", "parent": None}])
+
     def test_set_parent_sends_command_and_reads_parent_back(self) -> None:
         responses = [
             _Response([]),
@@ -286,9 +553,12 @@ class YouTrackTests(unittest.TestCase):
         youtrack.register(PluginContext())
         self.assertEqual(
             [registration["name"] for registration in registrations],
-            ["youtrack_page", "youtrack_set_parent", "youtrack_remove_link"],
+            ["youtrack_page", "youtrack_create_issues", "youtrack_set_parent", "youtrack_remove_link"],
         )
         self.assertTrue(all(registration["toolset"] == "youtrack-tools" for registration in registrations))
+        create_schema = registrations[1]["schema"]
+        self.assertEqual(create_schema["description"], "Create and verify a batch of YouTrack issues.")
+        self.assertEqual(create_schema["parameters"]["properties"]["items"]["maxItems"], 20)
 
 
 if __name__ == "__main__":
