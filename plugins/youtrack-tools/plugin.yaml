@@ -1,7 +1,8 @@
 name: youtrack-tools
 version: "0.1.0"
-description: "Deterministic YouTrack issue paging and link management tools."
+description: "Deterministic YouTrack issue paging, creation, and link management tools."
 provides_tools:
   - youtrack_page
+  - youtrack_create_issues
   - youtrack_set_parent
   - youtrack_remove_link

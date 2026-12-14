@@ -33,7 +33,7 @@ result/
 The `dryvist-guardrails` plugin blocks Home Assistant service calls outside
 `notify` and selected GitHub write commands when
 `DRYVIST_GUARDRAILS_GITHUB_READONLY` is enabled.
-The `youtrack-tools` plugin provides deterministic issue paging and issue-link management.
+The `youtrack-tools` plugin provides deterministic issue paging, checked batch creation, and issue-link management.
 
 ## Usage
 
