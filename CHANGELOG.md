@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.31.0](https://github.com/jpe-nix/nix-hermes/compare/nix-hermes-v0.30.1...nix-hermes-v0.31.0) (2026-12-14)
+
+
+### Features
+
+* add a Splunk specialist bundle output ([#282](https://github.com/jpe-nix/nix-hermes/issues/282)) ([038248a](https://github.com/jpe-nix/nix-hermes/commit/038248afe68b4146bdf33e0e9276d131c424fc30))
+* **agent:** qwen-code run j-129c6f3b4957b91b ([038248a](https://github.com/jpe-nix/nix-hermes/commit/038248afe68b4146bdf33e0e9276d131c424fc30))
+
 ## [0.30.1](https://github.com/jpe-nix/nix-hermes/compare/nix-hermes-v0.30.0...nix-hermes-v0.30.1) (2026-12-12)
 
 
