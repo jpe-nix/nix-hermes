@@ -1,0 +1,8 @@
+name: youtrack-bulk
+version: "0.1.0"
+description: "Preview YouTrack bulk commands and apply them only after the configured Slack approver reacts."
+provides_tools:
+  - youtrack_bulk_preview
+  - youtrack_bulk_apply
+provides_hooks:
+  - pre_tool_call
