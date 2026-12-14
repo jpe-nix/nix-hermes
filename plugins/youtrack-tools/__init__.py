@@ -16,7 +16,7 @@ from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
 _ISSUE_ID = re.compile(r"^[A-Z][A-Z0-9_]*-[0-9]+$")
-_PAGE_FIELDS = "idReadable,summary,customFields(name,value(name,login,text))"
+_PAGE_FIELDS = "idReadable,summary,created,links(direction,linkType(name),issues(idReadable)),customFields(name,value(name,login,text))"
 _LINK_FIELDS = "direction,linkType(name),issues(idReadable)"
 _LINK_PHRASES = frozenset(
     {
@@ -130,6 +130,8 @@ def _issue_links(issue: str) -> list[dict[str, Any]]:
 
 
 def _inward_subtask_ids(links: list[dict[str, Any]]) -> list[str]:
+    if not isinstance(links, list):
+        return []
     parents: list[str] = []
     for link in links:
         if not isinstance(link, Mapping) or str(link.get("direction", "")).upper() != "INWARD":
@@ -228,6 +230,8 @@ def youtrack_page(query: str, cursor: int = 0) -> dict[str, Any]:
         {
             "id": issue.get("idReadable"),
             "summary": issue.get("summary"),
+            "parent": next(iter(_inward_subtask_ids(issue.get("links", []))), None),
+            "created": issue.get("created"),
             "state": _field_value(issue.get("customFields"), "State"),
             "type": _field_value(issue.get("customFields"), "Type"),
             "priority": _field_value(issue.get("customFields"), "Priority"),

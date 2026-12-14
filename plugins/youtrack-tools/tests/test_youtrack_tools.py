@@ -82,6 +82,8 @@ class YouTrackTests(unittest.TestCase):
             {
                 "idReadable": "ABC-1",
                 "summary": "A task",
+                "created": 1712345678000,
+                "links": [],
                 "customFields": [
                     {"name": "State", "value": {"name": "Open"}},
                     {"name": "Type", "value": {"name": "Bug"}},
@@ -104,7 +106,10 @@ class YouTrackTests(unittest.TestCase):
         self.assertEqual(params["$top"], ["50"])
         self.assertEqual(
             params["fields"],
-            ["idReadable,summary,customFields(name,value(name,login,text))"],
+            [
+                "idReadable,summary,created,links(direction,linkType(name),issues(idReadable)),"
+                "customFields(name,value(name,login,text))"
+            ],
         )
         self.assertEqual(request.get_header("Authorization"), "Bearer test-token")
         self.assertEqual(urlopen_mock.call_args.kwargs["timeout"], 30)
@@ -116,6 +121,8 @@ class YouTrackTests(unittest.TestCase):
                     {
                         "id": "ABC-1",
                         "summary": "A task",
+                        "parent": None,
+                        "created": 1712345678000,
                         "state": "Open",
                         "type": "Bug",
                         "priority": "Major",
@@ -125,6 +132,32 @@ class YouTrackTests(unittest.TestCase):
                 "next_cursor": None,
             },
         )
+
+    def test_page_reads_parent_from_inward_subtask_link(self) -> None:
+        response = [
+            {
+                "idReadable": "PRJ-3",
+                "summary": "Child task",
+                "created": 1712345678000,
+                "links": [
+                    {
+                        "direction": "INWARD",
+                        "linkType": {"name": "Subtask"},
+                        "issues": [{"idReadable": "PRJ-2"}],
+                    }
+                ],
+                "customFields": [],
+            }
+        ]
+        with (
+            patch.dict(os.environ, _ENV),
+            patch.object(youtrack, "urlopen", return_value=_Response(response)) as urlopen_mock,
+        ):
+            result = youtrack.youtrack_page("project: PRJ")
+
+        self.assertEqual(result["items"][0]["parent"], "PRJ-2")
+        self.assertEqual(result["items"][0]["created"], 1712345678000)
+        urlopen_mock.assert_called_once()
 
     def test_page_returns_next_cursor_for_a_full_page(self) -> None:
         response = [{"idReadable": f"PRJ-{index}", "customFields": []} for index in range(50)]
