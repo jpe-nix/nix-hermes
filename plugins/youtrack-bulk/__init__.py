@@ -267,8 +267,14 @@ def _preview(command: str, query: str = "", ids: list[str] | None = None) -> dic
 
     batch_id = secrets.token_hex(4)
     command_display = command.strip().replace("\n", " ").replace("`", "\\`")
+    search_query = quote(
+        f"issue id: {','.join(issue['idReadable'] for issue in issues)}", safe=""
+    )
+    batch_link = (
+        f"<{config['YOUTRACK_URL']}/issues?q={search_query}|Batch {batch_id}>"
+    )
     lines = [
-        f":clipboard: Batch {batch_id} · {count} issues · command: `{command_display}` · react :white_check_mark: to apply"
+        f":clipboard: {batch_link} · {count} issues · command: `{command_display}` · react :white_check_mark: to apply"
     ]
     lines.extend(_issue_line(config["YOUTRACK_URL"], issue) for issue in issues)
     try:

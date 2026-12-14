@@ -117,8 +117,15 @@ class YouTrackBulkTests(unittest.TestCase):
         slack_payload = json.loads(slack_request.data)
         lines = slack_payload["text"].splitlines()
         self.assertEqual(len(lines), 3)
-        self.assertTrue(lines[0].startswith(":clipboard: Batch "))
-        self.assertIn("· 2 issues · command: `State: Fixed` · react :white_check_mark: to apply", lines[0])
+        self.assertTrue(
+            lines[0].startswith(":clipboard: <https://youtrack.example.test/issues?q=")
+        )
+        self.assertIn(f"|Batch {result['batch_id']}>", lines[0])
+        self.assertIn("issue%20id%3A%20DEMO-1%2CDEMO-2", lines[0])
+        self.assertIn(
+            "· 2 issues · command: `State: Fixed` · react :white_check_mark: to apply",
+            lines[0],
+        )
         self.assertIn("<https://youtrack.example.test/issue/DEMO-1|DEMO-1>", lines[1])
         self.assertIn("One &amp; &lt;two&gt; · Open", lines[1])
         self.assertIn("<https://youtrack.example.test/issue/DEMO-2|DEMO-2>", lines[2])
