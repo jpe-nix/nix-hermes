@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.33.0](https://github.com/jpe-nix/nix-hermes/compare/nix-hermes-v0.32.0...nix-hermes-v0.33.0) (2026-12-14)
+
+
+### Features
+
+* **youtrack-bulk:** Slack-approved bulk preview and apply ([#286](https://github.com/jpe-nix/nix-hermes/issues/286)) ([98991b7](https://github.com/jpe-nix/nix-hermes/commit/98991b752bee7cb32d020d912f6ab7ef9d781ad3))
+
 ## [0.32.0](https://github.com/jpe-nix/nix-hermes/compare/nix-hermes-v0.31.0...nix-hermes-v0.32.0) (2026-12-14)
 
 
