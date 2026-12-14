@@ -164,6 +164,7 @@
             inherit pkgs;
             hermesBundle = bundle;
             inherit donnaBundle;
+            splunkBundle = splunkSpecialistBundle;
           };
         in
         {
@@ -196,6 +197,7 @@
                 pepperBundle
                 pepperExcludedSkills
                 ;
+              splunkBundle = splunkSpecialistBundle;
             };
 
             validate-new-skills = import ./checks/validate-new-skills.nix {

@@ -2,6 +2,7 @@
   pkgs,
   hermesBundle,
   donnaBundle,
+  splunkBundle,
 }:
 
 let
@@ -19,6 +20,7 @@ in
     status=0
     ${tokenizerPython}/bin/python ${counter} --tokenizer ${tokenizerModel} --bundle ${hermesBundle} --name hermes || status=1
     ${tokenizerPython}/bin/python ${counter} --tokenizer ${tokenizerModel} --bundle ${donnaBundle} --name donna || status=1
+    ${tokenizerPython}/bin/python ${counter} --tokenizer ${tokenizerModel} --bundle ${splunkBundle} --name splunk-specialist || status=1
     [ "$status" -eq 0 ]
     touch "$out"
   '';
