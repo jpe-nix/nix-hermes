@@ -79,6 +79,18 @@
       url = "github:JacobPEvans/jpe-ai-voice?ref=v1";
       flake = false;
     };
+
+    # Official Splunk agent skills. Consumed only by the Splunk specialist
+    # bundle: lib/bundle.nix copies the whole upstream skills/ tree
+    # byte-for-byte under skills/splunk/, one directory per skill, and never
+    # edits an upstream file in transit. Not a flake.
+    #
+    # The repository publishes no release tags, so the lock pins the newest
+    # commit of the default branch.
+    splunk-agent-skills = {
+      url = "github:splunk/splunk-agent-skills";
+      flake = false;
+    };
   };
 
   outputs =
@@ -99,29 +111,34 @@
         { pkgs, ... }:
         let
           # One derivation per agent, differing in catalog surface and any
-          # scope-specific skill exclusions.
+          # scope-specific skill exclusions. A specialist bundle may pass a
+          # third argument with further lib/bundle.nix additions (vendored
+          # skill trees, a SOUL addendum); the plain bundles pass { }.
           mkBundle =
-            agent: excludeSkills:
-            import ./lib/bundle.nix {
-              inherit pkgs agent excludeSkills;
-              inherit (inputs)
-                ai-llm-prompts
-                browser-use
-                claude-code-plugins
-                ai-assistant-instructions
-                jpe-ai-voice
-                ;
-            };
+            agent: excludeSkills: extra:
+            import ./lib/bundle.nix (
+              {
+                inherit pkgs agent excludeSkills;
+                inherit (inputs)
+                  ai-llm-prompts
+                  browser-use
+                  claude-code-plugins
+                  ai-assistant-instructions
+                  jpe-ai-voice
+                  ;
+              }
+              // extra
+            );
 
           # Still named `bundle` because the skills check below consumes it, and
           # what that check validates — skill frontmatter and the Hermes SOUL
           # sentinels — is either identical across bundles or Hermes-specific.
-          bundle = mkBundle "hermes" [ ];
+          bundle = mkBundle "hermes" [ ] { };
 
           # Bound rather than written inline under `packages` because it has to
           # appear in BOTH packages and checks. The checks entry is the
           # load-bearing one; see there for why.
-          donnaBundle = mkBundle "donna" [ ];
+          donnaBundle = mkBundle "donna" [ ] { };
           # Pepper omits five tracker, monitoring, docs, incident, and voice skills Hermes and Donna retain.
           pepperExcludedSkills = [
             "dryvist/github-issues"
@@ -130,7 +147,18 @@
             "dryvist/zammad-incidents"
             "dryvist/voice-learn"
           ];
-          pepperBundle = mkBundle "pepper" pepperExcludedSkills;
+          pepperBundle = mkBundle "pepper" pepperExcludedSkills { };
+
+          # Splunk specialist: the Hermes bundle plus the official Splunk agent
+          # skills vendored under skills/splunk/ and a specialty addendum
+          # appended to its SOUL.md. The persona stays Hermes' — the addendum
+          # is this output's only SOUL difference.
+          splunkSpecialistBundle = mkBundle "hermes" [ ] {
+            vendorSkillTrees = {
+              splunk = inputs.splunk-agent-skills;
+            };
+            soulAddendum = ./data/soul/splunk-specialist.md;
+          };
 
           contextBudgetChecks = import ./checks/context-budget.nix {
             inherit pkgs;
@@ -150,6 +178,7 @@
             hermes-bundle = bundle;
             donna-bundle = donnaBundle;
             pepper-bundle = pepperBundle;
+            splunk-specialist-bundle = splunkSpecialistBundle;
             default = bundle;
           };
 
@@ -206,6 +235,10 @@
             # protection too — the coverage is a side effect, not a decision.
             donna-bundle = donnaBundle;
             pepper-bundle = pepperBundle;
+            # Nothing else consumes it, so this entry is what makes `nix flake
+            # check` actually build it and run the builder's assertions — the
+            # same reasoning as the two above.
+            splunk-specialist-bundle = splunkSpecialistBundle;
           };
         };
     };
