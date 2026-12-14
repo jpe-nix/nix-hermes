@@ -206,6 +206,73 @@ class YouTrackBulkTests(unittest.TestCase):
 
         self.assertIsNone(result)
 
+    def test_apply_directly_blocks_without_approval_and_skips_command_request(self) -> None:
+        self.save_batch()
+        with (
+            patch.object(
+                youtrack_bulk,
+                "_slack_call",
+                return_value={"ok": True, "message": {"reactions": []}},
+            ),
+            patch.object(youtrack_bulk, "urlopen") as mocked_youtrack,
+        ):
+            result = youtrack_bulk._apply("0123abcd")
+
+        self.assertEqual(result["error"], "not-approved")
+        self.assertIn("not approved yet", result["message"])
+        mocked_youtrack.assert_not_called()
+
+    def test_apply_directly_rejects_reaction_from_another_user(self) -> None:
+        self.save_batch()
+        with (
+            patch.object(
+                youtrack_bulk,
+                "_slack_call",
+                return_value={
+                    "ok": True,
+                    "message": {
+                        "reactions": [{"name": "white_check_mark", "users": ["U_OTHER"]}]
+                    },
+                },
+            ),
+            patch.object(youtrack_bulk, "urlopen") as mocked_youtrack,
+        ):
+            result = youtrack_bulk._apply("0123abcd")
+
+        self.assertEqual(result["error"], "not-approved")
+        mocked_youtrack.assert_not_called()
+
+    def test_apply_directly_blocks_when_slack_check_fails(self) -> None:
+        self.save_batch()
+        with (
+            patch.object(youtrack_bulk, "_slack_call", side_effect=TimeoutError),
+            patch.object(youtrack_bulk, "urlopen") as mocked_youtrack,
+        ):
+            result = youtrack_bulk._apply("0123abcd")
+
+        self.assertEqual(result["error"], "not-approved")
+        mocked_youtrack.assert_not_called()
+
+    def test_apply_directly_blocks_when_approval_config_or_metadata_is_missing(self) -> None:
+        cases = (
+            ({"YOUTRACK_APPROVER_USER": ""}, {}),
+            ({}, {"channel": "C_WRONG"}),
+            ({}, {"ts": ""}),
+        )
+        for env_overrides, batch_overrides in cases:
+            with self.subTest(env_overrides=env_overrides, batch_overrides=batch_overrides):
+                self.save_batch(**batch_overrides)
+                with (
+                    patch.dict(os.environ, env_overrides),
+                    patch.object(youtrack_bulk, "_slack_call") as mocked_slack,
+                    patch.object(youtrack_bulk, "urlopen") as mocked_youtrack,
+                ):
+                    result = youtrack_bulk._apply("0123abcd")
+
+                self.assertEqual(result["error"], "not-approved")
+                mocked_slack.assert_not_called()
+                mocked_youtrack.assert_not_called()
+
     def test_hook_blocks_unknown_and_expired_batches(self) -> None:
         unknown = youtrack_bulk._on_pre_tool_call(
             "youtrack_bulk_apply", {"batch_id": "fedcba98"}
@@ -229,15 +296,28 @@ class YouTrackBulkTests(unittest.TestCase):
     def test_apply_posts_threaded_readback(self) -> None:
         self.save_batch()
         issue = self.issue("DEMO-1", "Fixed & verified", "Fixed")
-        with patch.object(
-            youtrack_bulk,
-            "urlopen",
-            side_effect=[
-                FakeResponse(None),
-                FakeResponse(issue),
-                FakeResponse({"ok": True, "ts": "1710000001.2"}),
-            ],
-        ) as mocked:
+        with (
+            patch.object(
+                youtrack_bulk,
+                "urlopen",
+                side_effect=[FakeResponse(None), FakeResponse(issue)],
+            ) as mocked,
+            patch.object(
+                youtrack_bulk,
+                "_slack_call",
+                side_effect=[
+                    {
+                        "ok": True,
+                        "message": {
+                            "reactions": [
+                                {"name": "white_check_mark", "users": ["U_APPROVER"]}
+                            ]
+                        },
+                    },
+                    {"ok": True, "ts": "1710000001.2"},
+                ],
+            ) as mocked_slack,
+        ):
             result = youtrack_bulk._apply("0123abcd")
 
         self.assertEqual(
@@ -248,15 +328,15 @@ class YouTrackBulkTests(unittest.TestCase):
                 "items": [{"id": "DEMO-1", "summary": "Fixed & verified", "state": "Fixed"}],
             },
         )
-        self.assertEqual(mocked.call_count, 3)
+        self.assertEqual(mocked.call_count, 2)
+        self.assertEqual(mocked_slack.call_count, 2)
         command_request = mocked.call_args_list[0].args[0]
         self.assertEqual(command_request.full_url, "https://youtrack.example.test/api/commands")
         self.assertEqual(
             json.loads(command_request.data),
             {"query": "State: Fixed", "issues": [{"idReadable": "DEMO-1"}]},
         )
-        slack_request = mocked.call_args_list[2].args[0]
-        slack_payload = json.loads(slack_request.data)
+        slack_payload = mocked_slack.call_args_list[1].args[2]
         self.assertEqual(slack_payload["thread_ts"], "1710000000.000001")
         self.assertEqual(
             slack_payload["text"],

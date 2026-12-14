@@ -165,6 +165,47 @@ def _not_configured() -> dict[str, Any]:
     return {"ok": False, "error": "not-configured"}
 
 
+def _approval_block(
+    batch_id: str, batch: Mapping[str, Any] | None = None
+) -> str | None:
+    if batch is None:
+        batch = _read_batch(batch_id)
+    if batch is None:
+        return f"Batch {batch_id} is unknown and cannot be applied."
+    if _batch_expired(batch):
+        return f"Batch {batch_id} has expired and cannot be applied."
+
+    config = _approval_config()
+    channel = batch.get("channel")
+    timestamp = batch.get("ts")
+    if (
+        config is None
+        or channel != config["YOUTRACK_APPROVALS_CHANNEL"]
+        or not isinstance(timestamp, str)
+        or not timestamp
+    ):
+        return _APPROVAL_MESSAGE.format(batch_id=batch_id)
+
+    try:
+        response = _slack_call(
+            config["SLACK_BOT_TOKEN"],
+            "reactions.get",
+            query={"channel": channel, "timestamp": timestamp, "full": "true"},
+        )
+        message = response.get("message")
+        reactions = message.get("reactions", []) if isinstance(message, Mapping) else []
+        approved = any(
+            isinstance(reaction, Mapping)
+            and reaction.get("name") == "white_check_mark"
+            and isinstance(reaction.get("users"), list)
+            and config["YOUTRACK_APPROVER_USER"] in reaction["users"]
+            for reaction in reactions
+        )
+    except Exception:
+        approved = False
+    return None if approved else _APPROVAL_MESSAGE.format(batch_id=batch_id)
+
+
 def _preview(command: str, query: str = "", ids: list[str] | None = None) -> dict[str, Any]:
     config = _config()
     if config is None:
@@ -265,9 +306,6 @@ def _preview(command: str, query: str = "", ids: list[str] | None = None) -> dic
 
 
 def _apply(batch_id: str) -> dict[str, Any]:
-    config = _config()
-    if config is None:
-        return _not_configured()
     batch = _read_batch(batch_id)
     if batch is None:
         return {"ok": False, "error": "unknown-batch"}
@@ -285,6 +323,14 @@ def _apply(batch_id: str) -> dict[str, Any]:
         or any(not isinstance(issue_id, str) or not _ISSUE_ID.fullmatch(issue_id) for issue_id in ids)
     ):
         return {"ok": False, "error": "unknown-batch"}
+
+    approval_message = _approval_block(batch_id, batch)
+    if approval_message is not None:
+        return {"ok": False, "error": "not-approved", "message": approval_message}
+
+    config = _config()
+    if config is None:
+        return _not_configured()
 
     try:
         _api_json(
@@ -351,35 +397,8 @@ def _on_pre_tool_call(tool_name: str = "", args: Any = None, **_: Any) -> dict[s
     batch_id = args.get("batch_id") if isinstance(args, Mapping) else None
     if not isinstance(batch_id, str):
         batch_id = "unknown"
-    batch = _read_batch(batch_id)
-    if batch is None:
-        return {"action": "block", "message": f"Batch {batch_id} is unknown and cannot be applied."}
-    if _batch_expired(batch):
-        return {"action": "block", "message": f"Batch {batch_id} has expired and cannot be applied."}
-
-    config = _approval_config()
-    if config is None or batch.get("channel") != config["YOUTRACK_APPROVALS_CHANNEL"]:
-        return {"action": "block", "message": _APPROVAL_MESSAGE.format(batch_id=batch_id)}
-    try:
-        response = _slack_call(
-            config["SLACK_BOT_TOKEN"],
-            "reactions.get",
-            query={"channel": batch["channel"], "timestamp": str(batch["ts"]), "full": "true"},
-        )
-        message = response.get("message")
-        reactions = message.get("reactions", []) if isinstance(message, Mapping) else []
-        approved = any(
-            isinstance(reaction, Mapping)
-            and reaction.get("name") == "white_check_mark"
-            and isinstance(reaction.get("users"), list)
-            and config["YOUTRACK_APPROVER_USER"] in reaction["users"]
-            for reaction in reactions
-        )
-    except Exception:
-        approved = False
-    if approved:
-        return None
-    return {"action": "block", "message": _APPROVAL_MESSAGE.format(batch_id=batch_id)}
+    message = _approval_block(batch_id)
+    return {"action": "block", "message": message} if message is not None else None
 
 
 def _preview_handler(args: dict[str, Any], **_: Any) -> str:
