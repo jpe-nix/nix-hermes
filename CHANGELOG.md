@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.34.0](https://github.com/jpe-nix/nix-hermes/compare/nix-hermes-v0.33.0...nix-hermes-v0.34.0) (2026-12-14)
+
+
+### Features
+
+* **youtrack-tools:** create verified issue batches ([#290](https://github.com/jpe-nix/nix-hermes/issues/290)) ([1df7f12](https://github.com/jpe-nix/nix-hermes/commit/1df7f12af5a44016924f74f36df8d9e9498cfcf5))
+
 ## [0.33.0](https://github.com/jpe-nix/nix-hermes/compare/nix-hermes-v0.32.0...nix-hermes-v0.33.0) (2026-12-14)
 
 
