@@ -8,6 +8,7 @@ import os
 from pathlib import Path
 import unittest
 from unittest.mock import patch
+from urllib.error import HTTPError
 from urllib.parse import parse_qs, urlparse
 
 PLUGIN_DIR = Path(__file__).resolve().parents[1]
@@ -33,7 +34,49 @@ class _Response:
         return self.body
 
 
+def _http_error(status: int, retry_after: str | None = None) -> HTTPError:
+    headers = {"Retry-After": retry_after} if retry_after is not None else {}
+    return HTTPError("https://youtrack.example", status, "request failed", headers, None)
+
+
 class YouTrackTests(unittest.TestCase):
+    def test_request_retries_rate_limit_and_honours_capped_retry_after(self) -> None:
+        responses = [_http_error(429, "45"), _Response([])]
+        with (
+            patch.dict(os.environ, _ENV),
+            patch.object(youtrack, "urlopen", side_effect=responses) as urlopen_mock,
+            patch.object(youtrack.time, "sleep") as sleep_mock,
+        ):
+            result = youtrack.youtrack_page("project: PRJ")
+
+        self.assertEqual(result["ok"], True)
+        self.assertEqual(urlopen_mock.call_count, 2)
+        sleep_mock.assert_called_once_with(30)
+
+    def test_request_stops_after_four_server_errors(self) -> None:
+        with (
+            patch.dict(os.environ, _ENV),
+            patch.object(youtrack, "urlopen", side_effect=[_http_error(503) for _ in range(4)]) as urlopen_mock,
+            patch.object(youtrack.time, "sleep") as sleep_mock,
+        ):
+            result = youtrack.youtrack_page("project: PRJ")
+
+        self.assertEqual(result, {"ok": False, "error": "request-failed"})
+        self.assertEqual(urlopen_mock.call_count, 4)
+        self.assertEqual([call.args[0] for call in sleep_mock.call_args_list], [2, 4, 8])
+
+    def test_request_does_not_retry_other_client_errors(self) -> None:
+        with (
+            patch.dict(os.environ, _ENV),
+            patch.object(youtrack, "urlopen", side_effect=_http_error(400)) as urlopen_mock,
+            patch.object(youtrack.time, "sleep") as sleep_mock,
+        ):
+            result = youtrack.youtrack_page("project: PRJ")
+
+        self.assertEqual(result, {"ok": False, "error": "request-failed"})
+        urlopen_mock.assert_called_once()
+        sleep_mock.assert_not_called()
+
     def test_page_builds_url_and_maps_custom_fields(self) -> None:
         response = [
             {

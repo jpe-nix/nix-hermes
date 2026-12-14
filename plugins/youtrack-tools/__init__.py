@@ -5,9 +5,13 @@ from __future__ import annotations
 import json
 import os
 import re
+import time
 from collections.abc import Mapping
+from datetime import datetime, timezone
+from email.utils import parsedate_to_datetime
+from math import isfinite
 from typing import Any
-from urllib.error import URLError
+from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
@@ -26,6 +30,9 @@ _LINK_PHRASES = frozenset(
     }
 )
 _MAX_ANCESTOR_HOPS = 20
+_MAX_REQUEST_ATTEMPTS = 4
+_RETRYABLE_STATUS_CODES = frozenset({429, 502, 503, 504})
+_MAX_RETRY_DELAY = 30
 
 
 class _RequestError(Exception):
@@ -34,6 +41,26 @@ class _RequestError(Exception):
 
 class _AncestorLimit(Exception):
     """The parent chain exceeded the cycle-check limit."""
+
+
+def _retry_delay(error: HTTPError, attempt: int) -> float:
+    retry_after = error.headers.get("Retry-After") if error.headers else None
+    if retry_after is not None:
+        try:
+            delay = float(retry_after)
+        except ValueError:
+            try:
+                retry_at = parsedate_to_datetime(retry_after)
+                if retry_at.tzinfo is None:
+                    retry_at = retry_at.replace(tzinfo=timezone.utc)
+                delay = (retry_at - datetime.now(timezone.utc)).total_seconds()
+            except (TypeError, ValueError, OverflowError):
+                delay = float(2**attempt)
+        if not isfinite(delay) or delay < 0:
+            delay = float(2**attempt)
+    else:
+        delay = float(2**attempt)
+    return min(max(delay, 0), _MAX_RETRY_DELAY)
 
 
 def _configured() -> bool:
@@ -71,11 +98,17 @@ def _request(
         },
         method=method,
     )
-    try:
-        with urlopen(request, timeout=30) as response:
-            raw = response.read()
-    except (OSError, URLError, TimeoutError):
-        raise _RequestError from None
+    for attempt in range(_MAX_REQUEST_ATTEMPTS):
+        try:
+            with urlopen(request, timeout=30) as response:
+                raw = response.read()
+            break
+        except HTTPError as error:
+            if error.code not in _RETRYABLE_STATUS_CODES or attempt == _MAX_REQUEST_ATTEMPTS - 1:
+                raise _RequestError from None
+            time.sleep(_retry_delay(error, attempt + 1))
+        except (OSError, URLError, TimeoutError):
+            raise _RequestError from None
 
     if not raw:
         return None
