@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.35.0](https://github.com/jpe-nix/nix-hermes/compare/nix-hermes-v0.34.0...nix-hermes-v0.35.0) (2026-12-18)
+
+
+### Features
+
+* **bundle:** export mkBundle and accept extra profile files ([#296](https://github.com/jpe-nix/nix-hermes/issues/296)) ([66e07ca](https://github.com/jpe-nix/nix-hermes/commit/66e07ca8b85a1ceea7d06926dacaedd2becf05c2))
+
 ## [0.34.0](https://github.com/jpe-nix/nix-hermes/compare/nix-hermes-v0.33.0...nix-hermes-v0.34.0) (2026-12-14)
 
 
