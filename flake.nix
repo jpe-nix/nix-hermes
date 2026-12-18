@@ -160,6 +160,12 @@
             soulAddendum = ./data/soul/splunk-specialist.md;
           };
 
+          # Exercises the extraProfiles addition: the repo's default profile
+          # addenda plus one extra file layered on top of them.
+          extraProfilesBundle = mkBundle "hermes" [ ] {
+            extraProfiles = ./tests/fixtures/extra-profiles;
+          };
+
           contextBudgetChecks = import ./checks/context-budget.nix {
             inherit pkgs;
             hermesBundle = bundle;
@@ -243,6 +249,17 @@
             # check` actually build it and run the builder's assertions — the
             # same reasoning as the two above.
             splunk-specialist-bundle = splunkSpecialistBundle;
+
+            # The extraProfiles addition asserts nothing inside the builder,
+            # so this check builds the bundle and asserts both halves of the
+            # contract: the extra file arrived, and a default profile is still
+            # there beside it — the addition overlays the defaults, it does
+            # not replace them.
+            extra-profiles-bundle = pkgs.runCommand "extra-profiles-bundle" { } ''
+              test -f ${extraProfilesBundle}/soul/profiles/fixture-extra.md
+              test -f ${extraProfilesBundle}/soul/profiles/splunk-admin.md
+              touch $out
+            '';
           };
         };
     };

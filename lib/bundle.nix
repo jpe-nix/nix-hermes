@@ -46,8 +46,12 @@
   #   bundle already fills fails the build, like a shared-skill collision.
   # - soulAddendum: a markdown file appended to the composed SOUL.md after the
   #   named persona, for this bundle only.
+  # - extraProfiles: a source tree whose files are copied over the repo's
+  #   default soul/profiles addenda, for this bundle only. The defaults stay;
+  #   the extra files are layered on top of them.
   vendorSkillTrees ? { },
   soulAddendum ? null,
+  extraProfiles ? null,
 }:
 
 let
@@ -80,11 +84,12 @@ let
     cp -R ${sharedSkillInputs.${entry.input}}/${entry.skill}/. "$out/skills/${entry.target}/"
   '') allowlist;
 
-  # Vendored skill trees and the SOUL addendum, appended to the builder script
-  # below. The default (empty) case contributes no bytes at all, so bundles
-  # that use neither addition keep a byte-identical builder script — and
-  # therefore a byte-identical store path. The base script already ends with a
-  # blank line, so the leading newline each piece carries is trimmed.
+  # Vendored skill trees, the SOUL addendum, and extra profile files, appended
+  # to the builder script below. The default (empty) case contributes no bytes
+  # at all, so bundles that use none of the additions keep a byte-identical
+  # builder script — and therefore a byte-identical store path. The base script
+  # already ends with a blank line, so the leading newline each piece carries
+  # is trimmed.
   specialistSteps =
     let
       vendor = lib.concatStrings (
@@ -102,8 +107,15 @@ let
       addendum = lib.optionalString (soulAddendum != null) ''
         cat ${soulAddendum} >> $out/SOUL.md
       '';
+      # Store copies arrive read-only, so the default profile tree is made
+      # writable before the extra files are layered over it. Runs after the
+      # base script's profile copy, which is what makes it an overlay.
+      extraProfilesStep = lib.optionalString (extraProfiles != null) ''
+        chmod -R u+w $out/soul/profiles
+        cp -R ${extraProfiles}/. $out/soul/profiles/
+      '';
     in
-    lib.removePrefix "\n" (vendor + addendum);
+    lib.removePrefix "\n" (vendor + addendum + extraProfilesStep);
 in
 
 pkgs.runCommand "${agent}-bundle" { } (
