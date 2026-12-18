@@ -181,6 +181,15 @@
           treefmt.settings.global.excludes = [ "data/**" ];
           pre-commit.settings.hooks.markdownlint-cli2.excludes = [ "^data/" ];
 
+          # The bundle builder, exported for other flakes: mkBundle lets a
+          # consumer build a bundle with this repository's builder against its
+          # own SOUL addendum and extra profile files instead of copying the
+          # builder. flake-parts surfaces this per system, as in
+          # <flake>.legacyPackages.${system}.mkBundle.
+          legacyPackages = {
+            inherit mkBundle;
+          };
+
           packages = {
             hermes-bundle = bundle;
             donna-bundle = donnaBundle;

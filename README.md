@@ -56,6 +56,24 @@ composes each with `SOUL.md` and `kanban-lifecycle.md`. Fleet context limits
 are defined once in `data/context-limits.json`, copied to `limits.json`, and
 enforced against the pinned serving tokenizer by `checks/context-budget.nix`.
 
+## Build a bundle from another flake
+
+`mkBundle` — the builder every package in this flake is made with — is
+exported through `legacyPackages`, so a consuming flake can build its own
+bundle instead of copying the builder. In the consuming flake, where
+`nix-hermes` is the input name for this repository:
+
+```nix
+packages.${system}.my-agent-bundle =
+  nix-hermes.legacyPackages.${system}.mkBundle "hermes" [ ] {
+    soulAddendum = ./SOUL.md;
+    extraProfiles = ./profiles;
+  };
+```
+
+`soulAddendum` is appended to the composed `SOUL.md`; `extraProfiles` is
+copied over the default `soul/profiles/` addenda, which stay.
+
 ## Sharing skills authored elsewhere
 
 `data/shared-skills-allowlist.nix` is the explicit, human-reviewed gate for
