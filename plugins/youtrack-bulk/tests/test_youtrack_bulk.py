@@ -106,7 +106,7 @@ class YouTrackBulkTests(unittest.TestCase):
         with patch.object(
             youtrack_bulk,
             "urlopen",
-            side_effect=[FakeResponse(issues), FakeResponse({"ok": True, "ts": "1710000000.2"})],
+            side_effect=[FakeResponse(issues), FakeResponse({"ok": True, "channel": "C123456", "ts": "1710000000.2"})],
         ) as mocked:
             result = youtrack_bulk._preview("State: Fixed", query="project: DEMO")
 

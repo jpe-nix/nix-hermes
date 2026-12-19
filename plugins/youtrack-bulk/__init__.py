@@ -299,7 +299,8 @@ def _preview(command: str, query: str = "", ids: list[str] | None = None) -> dic
             },
         )
         card_ts = slack_response.get("ts")
-        if not isinstance(card_ts, str) or not card_ts:
+        card_channel = slack_response.get("channel")
+        if not all(isinstance(value, str) and value for value in (card_ts, card_channel)):
             return {"ok": False, "error": "upstream-error"}
     except Exception:
         return {"ok": False, "error": "upstream-error"}
@@ -309,7 +310,8 @@ def _preview(command: str, query: str = "", ids: list[str] | None = None) -> dic
         "batch_id": batch_id,
         "command": command.strip(),
         "ids": [issue["idReadable"] for issue in issues],
-        "channel": config["YOUTRACK_APPROVALS_CHANNEL"],
+        # The channel Slack reports for the posted card, so apply reads reactions where the card is.
+        "channel": card_channel,
         "ts": card_ts,
         "created_at": created.isoformat(),
         "expires_at": (created + _BATCH_TTL).isoformat(),
