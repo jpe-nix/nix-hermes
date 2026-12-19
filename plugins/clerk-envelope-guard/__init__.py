@@ -34,6 +34,14 @@ def _valid_envelope(value: Any) -> bool:
     )
 
 
+def _is_valid_envelope_text(candidate: str) -> bool:
+    try:
+        envelope = json.loads(candidate, parse_constant=_reject_json_constant)
+    except (json.JSONDecodeError, ValueError):
+        return False
+    return _valid_envelope(envelope)
+
+
 def _error_reply(original_text: str) -> str:
     message = _NEWLINES.sub(" ", original_text)[:200]
     return json.dumps(
@@ -49,23 +57,29 @@ def _error_reply(original_text: str) -> str:
     )
 
 
-def _on_transform_llm_output(response_text: Any = "", **_: Any) -> str:
-    """Pass valid envelopes through unchanged and wrap every other reply."""
-    original_text = response_text if isinstance(response_text, str) else ""
+def _on_transform_llm_output(response_text: Any = "", **_: Any) -> str | None:
+    """Leave valid envelopes alone, salvage a final envelope, or wrap errors."""
+    if not isinstance(response_text, str) or not response_text.strip():
+        return None
+
+    original_text = response_text
     candidate = original_text.strip()
 
     fenced = _FENCED_JSON.fullmatch(candidate)
     if fenced is not None:
         candidate = fenced.group(1).strip()
 
-    try:
-        envelope = json.loads(candidate, parse_constant=_reject_json_constant)
-    except (json.JSONDecodeError, ValueError):
-        return _error_reply(original_text)
+    if _is_valid_envelope_text(candidate):
+        return None
 
-    if not _valid_envelope(envelope):
-        return _error_reply(original_text)
-    return original_text
+    last_non_empty_line = next(
+        (line.strip() for line in reversed(original_text.splitlines()) if line.strip()),
+        "",
+    )
+    if _is_valid_envelope_text(last_non_empty_line):
+        return last_non_empty_line
+
+    return _error_reply(original_text)
 
 
 def register(ctx: Any) -> None:

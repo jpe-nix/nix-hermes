@@ -27,27 +27,37 @@ _VALID_ENVELOPE = {
 
 
 class ClerkEnvelopeGuardTests(unittest.TestCase):
-    def test_valid_envelope_passes_through_unchanged(self) -> None:
+    def test_valid_envelope_is_not_transformed(self) -> None:
         response = f"  {json.dumps(_VALID_ENVELOPE)}  \n"
 
-        self.assertEqual(
-            clerk_envelope_guard._on_transform_llm_output(response), response
-        )
+        self.assertIsNone(clerk_envelope_guard._on_transform_llm_output(response))
 
-    def test_fenced_valid_envelope_passes_through_unchanged(self) -> None:
+    def test_fenced_valid_envelope_is_not_transformed(self) -> None:
         response = f"  ```json\n{json.dumps(_VALID_ENVELOPE)}\n```  "
 
+        self.assertIsNone(clerk_envelope_guard._on_transform_llm_output(response))
+
+    def test_prose_followed_by_valid_envelope_salvages_last_line(self) -> None:
+        envelope_line = json.dumps(_VALID_ENVELOPE)
+
         self.assertEqual(
-            clerk_envelope_guard._on_transform_llm_output(response), response
+            clerk_envelope_guard._on_transform_llm_output(
+                f"some prose\n{envelope_line}"
+            ),
+            envelope_line,
         )
+
+    def test_empty_reply_is_not_transformed(self) -> None:
+        self.assertIsNone(clerk_envelope_guard._on_transform_llm_output(""))
+
+    def test_non_string_reply_is_not_transformed(self) -> None:
+        self.assertIsNone(clerk_envelope_guard._on_transform_llm_output(None))
 
     def test_error_object_with_string_fields_is_valid(self) -> None:
         envelope = {**_VALID_ENVELOPE, "error": {"code": "not_found", "message": "Missing"}}
         response = json.dumps(envelope)
 
-        self.assertEqual(
-            clerk_envelope_guard._on_transform_llm_output(response), response
-        )
+        self.assertIsNone(clerk_envelope_guard._on_transform_llm_output(response))
 
     def test_prose_becomes_agent_stopped_envelope(self) -> None:
         response = "The agent stopped.\nNo structured reply was produced."
@@ -78,6 +88,17 @@ class ClerkEnvelopeGuardTests(unittest.TestCase):
 
         self.assertEqual(
             self._error_code_for(json.dumps(envelope)), "agent_stopped"
+        )
+
+    def test_prose_followed_by_json_missing_a_required_key_becomes_agent_stopped(
+        self,
+    ) -> None:
+        envelope = dict(_VALID_ENVELOPE)
+        del envelope["readback"]
+
+        self.assertEqual(
+            self._error_code_for(f"some prose\n{json.dumps(envelope)}"),
+            "agent_stopped",
         )
 
     def test_json_with_extra_top_level_key_becomes_agent_stopped(self) -> None:

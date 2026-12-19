@@ -39,7 +39,9 @@ The `clerk-envelope-guard` plugin ensures clerk replies follow the JSON
 envelope contract. It uses Hermes' `transform_llm_output` hook, whose return
 value becomes the reply on the A2A and gateway path in the pinned upstream
 [`v0.23.5` implementation](https://github.com/NousResearch/hermes-agent/blob/v0.23.5/agent/turn_finalizer.py#L553-L559).
-Valid replies pass through unchanged; invalid replies become an
+A valid envelope in the whole reply or a single fenced `json` block is left
+untransformed; otherwise, a valid envelope on the last non-empty line is
+salvaged. Invalid replies become an
 `agent_stopped` error envelope. The plugin applies only to profiles where it
 is installed. The deploying Ansible role installs plugins per profile home;
 wiring this plugin into deployments is out of scope here.
