@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.36.2](https://github.com/jpe-nix/nix-hermes/compare/nix-hermes-v0.36.1...nix-hermes-v0.36.2) (2026-12-19)
+
+
+### Bug Fixes
+
+* **deps:** bump the ai-llm-prompts input to v1.193.0 ([#302](https://github.com/jpe-nix/nix-hermes/issues/302)) ([905a122](https://github.com/jpe-nix/nix-hermes/commit/905a1228770e40861f11e228b89fd5bb3a1089ca))
+
 ## [0.36.1](https://github.com/jpe-nix/nix-hermes/compare/nix-hermes-v0.36.0...nix-hermes-v0.36.1) (2026-12-19)
 
 
