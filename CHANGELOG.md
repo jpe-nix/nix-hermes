@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.36.3](https://github.com/jpe-nix/nix-hermes/compare/nix-hermes-v0.36.2...nix-hermes-v0.36.3) (2026-12-19)
+
+
+### Bug Fixes
+
+* **soul:** make the Splunk specialist decline requests outside its scope ([#308](https://github.com/jpe-nix/nix-hermes/issues/308)) ([bd2ac2c](https://github.com/jpe-nix/nix-hermes/commit/bd2ac2cbe7d81f501684d58182630063627d5a5b))
+
 ## [0.36.2](https://github.com/jpe-nix/nix-hermes/compare/nix-hermes-v0.36.1...nix-hermes-v0.36.2) (2026-12-19)
 
 
