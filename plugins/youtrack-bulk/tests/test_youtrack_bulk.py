@@ -6,7 +6,9 @@ import importlib.util
 import json
 import os
 from pathlib import Path
+import sys
 import tempfile
+import types
 import unittest
 from unittest.mock import patch
 
@@ -104,7 +106,7 @@ class YouTrackBulkTests(unittest.TestCase):
         with patch.object(
             youtrack_bulk,
             "urlopen",
-            side_effect=[FakeResponse(issues), FakeResponse({"ok": True, "ts": "1710000000.2"})],
+            side_effect=[FakeResponse(issues), FakeResponse({"ok": True, "channel": "C123456", "ts": "1710000000.2"})],
         ) as mocked:
             result = youtrack_bulk._preview("State: Fixed", query="project: DEMO")
 
@@ -357,6 +359,18 @@ class YouTrackBulkTests(unittest.TestCase):
         with patch.dict(os.environ, {}, clear=True):
             result = youtrack_bulk._preview("State: Fixed", ids=["DEMO-1"])
         self.assertEqual(result, {"ok": False, "error": "not-configured"})
+
+    def test_reads_configuration_from_the_hermes_secret_scope(self) -> None:
+        scope = types.ModuleType("agent.secret_scope")
+        parent = types.ModuleType("agent")
+        parent.secret_scope = scope
+        scope.get_secret = lambda name, default=None: CONFIG.get(name, default)
+        with (
+            patch.dict(os.environ, {}, clear=True),
+            patch.dict(sys.modules, {"agent": parent, "agent.secret_scope": scope}),
+        ):
+            config = youtrack_bulk._config()
+        self.assertEqual(config, {**CONFIG, "YOUTRACK_URL": "https://youtrack.example.test"})
 
     def test_registers_tools_and_pre_tool_call_hook(self) -> None:
         tools: dict[str, object] = {}
