@@ -5,6 +5,8 @@ from __future__ import annotations
 import importlib.util
 import json
 import os
+import sys
+import types
 import unittest
 from io import BytesIO
 from pathlib import Path
@@ -543,6 +545,17 @@ class YouTrackTests(unittest.TestCase):
 
         self.assertEqual(results, ({"ok": False, "error": "not-configured"},) * 3)
         urlopen_mock.assert_not_called()
+
+    def test_reads_configuration_from_the_hermes_secret_scope(self) -> None:
+        scope = types.ModuleType("agent.secret_scope")
+        parent = types.ModuleType("agent")
+        parent.secret_scope = scope
+        scope.get_secret = lambda name, default=None: _ENV.get(name, default)
+        with (
+            patch.dict(os.environ, {}, clear=True),
+            patch.dict(sys.modules, {"agent": parent, "agent.secret_scope": scope}),
+        ):
+            self.assertTrue(youtrack._configured())
 
     def test_set_parent_reports_readback_mismatch(self) -> None:
         responses = [

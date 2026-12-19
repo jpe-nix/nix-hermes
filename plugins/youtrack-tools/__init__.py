@@ -73,10 +73,19 @@ def _retry_delay(error: HTTPError, attempt: int) -> float:
     return min(max(delay, 0), _MAX_RETRY_DELAY)
 
 
+def _setting(name: str) -> str:
+    """Read a profile setting through the Hermes secret scope, which holds the routed profile's .env
+    values in a multiplexed gateway; outside Hermes the process environment is the only source.
+    UnscopedSecretError propagates: a read outside a profile scope is a call-site bug, not a missing setting."""
+    try:
+        from agent.secret_scope import get_secret
+    except ImportError:
+        return os.environ.get(name, "")
+    return get_secret(name, "") or ""
+
+
 def _configured() -> bool:
-    return bool(os.environ.get("YOUTRACK_URL", "").strip()) and bool(
-        os.environ.get("YOUTRACK_TOKEN", "").strip()
-    )
+    return bool(_setting("YOUTRACK_URL").strip()) and bool(_setting("YOUTRACK_TOKEN").strip())
 
 
 def _valid_issue_ids(*issue_ids: str) -> bool:
@@ -90,8 +99,8 @@ def _request(
     params: Mapping[str, str | int] | None = None,
     payload: Mapping[str, Any] | None = None,
 ) -> Any:
-    base_url = os.environ.get("YOUTRACK_URL", "").rstrip("/")
-    token = os.environ.get("YOUTRACK_TOKEN", "")
+    base_url = _setting("YOUTRACK_URL").rstrip("/")
+    token = _setting("YOUTRACK_TOKEN")
     if not base_url or not token:
         raise _RequestError
 

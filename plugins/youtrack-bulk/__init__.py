@@ -24,6 +24,17 @@ _APPROVAL_MESSAGE = (
 )
 
 
+def _setting(name: str) -> str:
+    """Read a profile setting through the Hermes secret scope, which holds the routed profile's .env
+    values in a multiplexed gateway; outside Hermes the process environment is the only source.
+    UnscopedSecretError propagates: a read outside a profile scope is a call-site bug, not a missing setting."""
+    try:
+        from agent.secret_scope import get_secret
+    except ImportError:
+        return os.environ.get(name, "")
+    return get_secret(name, "") or ""
+
+
 def _config() -> dict[str, str] | None:
     """Return configured endpoints and credentials without exposing them."""
     names = (
@@ -33,7 +44,7 @@ def _config() -> dict[str, str] | None:
         "YOUTRACK_APPROVALS_CHANNEL",
         "YOUTRACK_APPROVER_USER",
     )
-    values = {name: os.environ.get(name, "").strip() for name in names}
+    values = {name: _setting(name).strip() for name in names}
     if any(not value for value in values.values()):
         return None
     values["YOUTRACK_URL"] = values["YOUTRACK_URL"].rstrip("/")
@@ -46,7 +57,7 @@ def _approval_config() -> dict[str, str] | None:
         "YOUTRACK_APPROVALS_CHANNEL",
         "YOUTRACK_APPROVER_USER",
     )
-    values = {name: os.environ.get(name, "").strip() for name in names}
+    values = {name: _setting(name).strip() for name in names}
     return None if any(not value for value in values.values()) else values
 
 
@@ -288,7 +299,8 @@ def _preview(command: str, query: str = "", ids: list[str] | None = None) -> dic
             },
         )
         card_ts = slack_response.get("ts")
-        if not isinstance(card_ts, str) or not card_ts:
+        card_channel = slack_response.get("channel")
+        if not all(isinstance(value, str) and value for value in (card_ts, card_channel)):
             return {"ok": False, "error": "upstream-error"}
     except Exception:
         return {"ok": False, "error": "upstream-error"}
@@ -298,7 +310,8 @@ def _preview(command: str, query: str = "", ids: list[str] | None = None) -> dic
         "batch_id": batch_id,
         "command": command.strip(),
         "ids": [issue["idReadable"] for issue in issues],
-        "channel": config["YOUTRACK_APPROVALS_CHANNEL"],
+        # The channel Slack reports for the posted card, so apply reads reactions where the card is.
+        "channel": card_channel,
         "ts": card_ts,
         "created_at": created.isoformat(),
         "expires_at": (created + _BATCH_TTL).isoformat(),
