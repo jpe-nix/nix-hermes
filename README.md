@@ -35,6 +35,15 @@ The `dryvist-guardrails` plugin blocks Home Assistant service calls outside
 `DRYVIST_GUARDRAILS_GITHUB_READONLY` is enabled.
 The `youtrack-tools` plugin provides deterministic issue paging, checked batch creation, and issue-link management.
 
+The `clerk-envelope-guard` plugin ensures clerk replies follow the JSON
+envelope contract. It uses Hermes' `transform_llm_output` hook, whose return
+value becomes the reply on the A2A and gateway path in the pinned upstream
+[`v0.23.5` implementation](https://github.com/NousResearch/hermes-agent/blob/v0.23.5/agent/turn_finalizer.py#L553-L559).
+Valid replies pass through unchanged; invalid replies become an
+`agent_stopped` error envelope. The plugin applies only to profiles where it
+is installed. The deploying Ansible role installs plugins per profile home;
+wiring this plugin into deployments is out of scope here.
+
 ## Usage
 
 - `nix build .#hermes-bundle` — build the bundle locally.
