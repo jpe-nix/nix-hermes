@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.36.0](https://github.com/jpe-nix/nix-hermes/compare/nix-hermes-v0.35.0...nix-hermes-v0.36.0) (2026-12-19)
+
+
+### Features
+
+* **clerk-envelope-guard:** enforce clerk JSON envelope ([#299](https://github.com/jpe-nix/nix-hermes/issues/299)) ([b430e8c](https://github.com/jpe-nix/nix-hermes/commit/b430e8cc903ef1dde0b3e0907c70bcd1f8696b83))
+
 ## [0.35.0](https://github.com/jpe-nix/nix-hermes/compare/nix-hermes-v0.34.0...nix-hermes-v0.35.0) (2026-12-18)
 
 
