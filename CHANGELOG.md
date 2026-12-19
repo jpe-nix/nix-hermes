@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.36.1](https://github.com/jpe-nix/nix-hermes/compare/nix-hermes-v0.36.0...nix-hermes-v0.36.1) (2026-12-19)
+
+
+### Bug Fixes
+
+* **plugins:** read YouTrack settings through the Hermes secret scope ([#303](https://github.com/jpe-nix/nix-hermes/issues/303)) ([b8c74b9](https://github.com/jpe-nix/nix-hermes/commit/b8c74b93fcbafb104a9084d9585b928df64784d9))
+
 ## [0.36.0](https://github.com/jpe-nix/nix-hermes/compare/nix-hermes-v0.35.0...nix-hermes-v0.36.0) (2026-12-19)
 
 
