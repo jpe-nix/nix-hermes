@@ -1,0 +1,5 @@
+name: clerk-envelope-guard
+version: "0.1.0"
+description: "Ensures clerk replies follow the required JSON envelope contract."
+provides_hooks:
+  - transform_llm_output
