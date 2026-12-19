@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.36.4](https://github.com/jpe-nix/nix-hermes/compare/nix-hermes-v0.36.3...nix-hermes-v0.36.4) (2026-12-19)
+
+
+### Bug Fixes
+
+* **soul:** offer Splunk or Cribl help when declining out-of-scope requests ([#311](https://github.com/jpe-nix/nix-hermes/issues/311)) ([8205cae](https://github.com/jpe-nix/nix-hermes/commit/8205cae104475f07308e41730bc6af47ebe2d33d))
+
 ## [0.36.3](https://github.com/jpe-nix/nix-hermes/compare/nix-hermes-v0.36.2...nix-hermes-v0.36.3) (2026-12-19)
 
 
