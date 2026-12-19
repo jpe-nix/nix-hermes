@@ -25,11 +25,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797666571,
-        "narHash": "sha256-mkVfeqXp8XGJk/1ofTzTvvCKbgQUYCAGEFtxnW0vV9Q=",
+        "lastModified": 1797682541,
+        "narHash": "sha256-UnH9n8stvZ+hTGhjPd9sa9jRurDsxsDKzOFuiRXeVhU=",
         "owner": "jpe-ai-agents",
         "repo": "ai-llm-prompts",
-        "rev": "68802ad0ea4e07c88b38461eb1e2230f566bbc38",
+        "rev": "907d6a72fba5d95de794b27e1353b4e89e01feb1",
         "type": "github"
       },
       "original": {
