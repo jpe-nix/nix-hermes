@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.37.0](https://github.com/jpe-nix/nix-hermes/compare/nix-hermes-v0.36.4...nix-hermes-v0.37.0) (2026-12-20)
+
+
+### Features
+
+* **youtrack-bulk:** post approval cards in the shared card format ([#314](https://github.com/jpe-nix/nix-hermes/issues/314)) ([600c46f](https://github.com/jpe-nix/nix-hermes/commit/600c46f7cbe730e2e5b9cd8ee0f9f6176a178719))
+
 ## [0.36.4](https://github.com/jpe-nix/nix-hermes/compare/nix-hermes-v0.36.3...nix-hermes-v0.36.4) (2026-12-19)
 
 
