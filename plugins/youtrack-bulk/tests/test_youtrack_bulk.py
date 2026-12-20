@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import importlib.util
+from io import BytesIO
 import json
+import logging
 import os
 from pathlib import Path
 import sys
@@ -11,6 +13,7 @@ import tempfile
 import types
 import unittest
 from unittest.mock import patch
+from urllib.error import HTTPError
 
 PLUGIN_DIR = Path(__file__).resolve().parents[1]
 SPEC = importlib.util.spec_from_file_location("youtrack_bulk", PLUGIN_DIR / "__init__.py")
@@ -97,6 +100,88 @@ class YouTrackBulkTests(unittest.TestCase):
 
         self.assertEqual(result, {"ok": False, "error": "delete-refused"})
         mocked.assert_not_called()
+
+    def test_preview_accepts_ids_as_json_array_string(self) -> None:
+        with patch.object(
+            youtrack_bulk,
+            "urlopen",
+            side_effect=[
+                FakeResponse(self.issue("DEMO-1", "Issue", "Open")),
+                FakeResponse({"ok": True, "channel": "C123456", "ts": "1710000000.2"}),
+            ],
+        ) as mocked:
+            result = youtrack_bulk._preview("State: Fixed", ids='["DEMO-1"]')
+
+        self.assertTrue(result["ok"])
+        self.assertEqual(result["ids"], ["DEMO-1"])
+        self.assertEqual(mocked.call_count, 2)
+
+    def test_preview_accepts_comma_and_whitespace_separated_ids_string(self) -> None:
+        with patch.object(
+            youtrack_bulk,
+            "urlopen",
+            side_effect=[
+                FakeResponse(self.issue("DEMO-1", "One", "Open")),
+                FakeResponse(self.issue("DEMO-2", "Two", "Open")),
+                FakeResponse({"ok": True, "channel": "C123456", "ts": "1710000000.2"}),
+            ],
+        ) as mocked:
+            result = youtrack_bulk._preview(
+                "State: Fixed", ids="DEMO-1, DEMO-2 DEMO-2"
+            )
+
+        self.assertTrue(result["ok"])
+        self.assertEqual(result["ids"], ["DEMO-1", "DEMO-2"])
+        self.assertEqual(mocked.call_count, 3)
+
+    def test_preview_rejects_invalid_key_in_ids_string_without_network_calls(self) -> None:
+        with patch.object(youtrack_bulk, "urlopen") as mocked:
+            result = youtrack_bulk._preview("State: Fixed", ids="DEMO-1, not-an-issue")
+
+        self.assertEqual(result, {"ok": False, "error": "invalid-id"})
+        mocked.assert_not_called()
+
+    def test_preview_rejects_empty_json_ids_string_without_network_calls(self) -> None:
+        with patch.object(youtrack_bulk, "urlopen") as mocked:
+            result = youtrack_bulk._preview("State: Fixed", ids="[]")
+
+        self.assertEqual(result, {"ok": False, "error": "invalid-id"})
+        mocked.assert_not_called()
+
+    def test_preview_refuses_26_ids_in_string_without_network_calls(self) -> None:
+        ids = ", ".join(f"DEMO-{number}" for number in range(1, 27))
+        with patch.object(youtrack_bulk, "urlopen") as mocked:
+            result = youtrack_bulk._preview("State: Fixed", ids=ids)
+
+        self.assertEqual(result, {"ok": False, "error": "too-many", "count": 26})
+        mocked.assert_not_called()
+
+    def test_preview_http_error_returns_status_and_logs_safe_warning(self) -> None:
+        error = HTTPError(
+            "https://youtrack.example.test/api/issues/DEMO-1?fields=private",
+            401,
+            "unauthorized",
+            {},
+            BytesIO(b"private response body"),
+        )
+        with (
+            patch.object(youtrack_bulk, "urlopen", side_effect=error),
+            self.assertLogs(youtrack_bulk.__name__, level="WARNING") as captured,
+        ):
+            result = youtrack_bulk._preview("State: Fixed", ids=["DEMO-1"])
+
+        self.assertEqual(
+            result,
+            {"ok": False, "error": "upstream-error", "http_status": 401},
+        )
+        self.assertEqual(len(captured.records), 1)
+        message = captured.records[0].getMessage()
+        self.assertIn("HTTPError", message)
+        self.assertIn("http_status=401", message)
+        self.assertIn("path=/api/issues/DEMO-1", message)
+        self.assertNotIn("?", message)
+        self.assertNotIn(CONFIG["YOUTRACK_TOKEN"], message)
+        self.assertNotIn("private response body", message)
 
     def test_preview_posts_header_and_linked_issue_lines_and_writes_batch(self) -> None:
         issues = [
@@ -431,6 +516,19 @@ class YouTrackBulkTests(unittest.TestCase):
         youtrack_bulk.register(HookContext())
         self.assertEqual(set(tools), {"youtrack_bulk_preview", "youtrack_bulk_apply"})
         self.assertEqual(set(hooks), {"pre_tool_call"})
+        preview_schema = tools["youtrack_bulk_preview"]["schema"]
+        ids_schema = preview_schema["properties"]["ids"]
+        self.assertEqual(
+            ids_schema["anyOf"],
+            [
+                {"type": "array", "items": {"type": "string"}},
+                {"type": "string"},
+            ],
+        )
+        self.assertEqual(
+            ids_schema["description"],
+            "Array of readable issue keys; use this or query; a comma-separated string is also accepted.",
+        )
 
 
 if __name__ == "__main__":

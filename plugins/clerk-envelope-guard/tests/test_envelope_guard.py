@@ -53,11 +53,34 @@ class ClerkEnvelopeGuardTests(unittest.TestCase):
     def test_non_string_reply_is_not_transformed(self) -> None:
         self.assertIsNone(clerk_envelope_guard._on_transform_llm_output(None))
 
-    def test_error_object_with_string_fields_is_valid(self) -> None:
-        envelope = {**_VALID_ENVELOPE, "error": {"code": "not_found", "message": "Missing"}}
+    def test_error_object_with_string_fields_is_valid_for_error_status(self) -> None:
+        envelope = {
+            **_VALID_ENVELOPE,
+            "status": "error",
+            "error": {"code": "not_found", "message": "Missing"},
+        }
         response = json.dumps(envelope)
 
         self.assertIsNone(clerk_envelope_guard._on_transform_llm_output(response))
+
+    def test_ok_status_with_error_object_becomes_agent_stopped(self) -> None:
+        envelope = {
+            **_VALID_ENVELOPE,
+            "error": {"code": "not_found", "message": "Missing"},
+        }
+
+        self.assertEqual(
+            self._error_code_for(json.dumps(envelope)), "agent_stopped"
+        )
+
+    def test_failure_status_without_error_object_becomes_agent_stopped(self) -> None:
+        for status in ("refused", "error", "unavailable"):
+            with self.subTest(status=status):
+                envelope = {**_VALID_ENVELOPE, "status": status}
+
+                self.assertEqual(
+                    self._error_code_for(json.dumps(envelope)), "agent_stopped"
+                )
 
     def test_prose_becomes_agent_stopped_envelope(self) -> None:
         response = "The agent stopped.\nNo structured reply was produced."
