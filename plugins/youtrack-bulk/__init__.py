@@ -6,12 +6,14 @@ from collections.abc import Mapping
 from datetime import datetime, timedelta, timezone
 import html
 import json
+import logging
 import os
 from pathlib import Path
 import re
 import secrets
 from typing import Any
-from urllib.parse import quote, urlencode
+from urllib.error import HTTPError
+from urllib.parse import quote, urlencode, urlsplit
 from urllib.request import Request, urlopen
 from zoneinfo import ZoneInfo
 
@@ -24,6 +26,7 @@ _BATCH_TTL = timedelta(hours=4)
 _APPROVAL_MESSAGE = (
     "Batch {batch_id} is not approved yet: the approver must react ✅ on the card."
 )
+_LOGGER = logging.getLogger(__name__)
 
 
 def _setting(name: str) -> str:
@@ -217,6 +220,27 @@ def _not_configured() -> dict[str, Any]:
     return {"ok": False, "error": "not-configured"}
 
 
+def _upstream_error(error: Exception, url: str) -> dict[str, Any]:
+    """Log safe request diagnostics and return the stable upstream error shape."""
+    status = error.code if isinstance(error, HTTPError) else None
+    if not isinstance(status, int):
+        status = None
+    try:
+        path = urlsplit(url).path or "/"
+    except ValueError:
+        path = "/"
+    _LOGGER.warning(
+        "upstream request failed: exception=%s http_status=%s path=%s",
+        type(error).__name__,
+        status if status is not None else "none",
+        path,
+    )
+    result: dict[str, Any] = {"ok": False, "error": "upstream-error"}
+    if status is not None:
+        result["http_status"] = status
+    return result
+
+
 def _approval_block(
     batch_id: str, batch: Mapping[str, Any] | None = None
 ) -> str | None:
@@ -253,16 +277,35 @@ def _approval_block(
             and config["YOUTRACK_APPROVER_USER"] in reaction["users"]
             for reaction in reactions
         )
-    except Exception:
+    except Exception as error:
+        _upstream_error(error, "https://slack.com/api/reactions.get")
         approved = False
     return None if approved else _APPROVAL_MESSAGE.format(batch_id=batch_id)
 
 
-def _preview(command: str, query: str = "", ids: list[str] | None = None) -> dict[str, Any]:
+def _preview(
+    command: str, query: str = "", ids: list[str] | str | None = None
+) -> dict[str, Any]:
     config = _config()
     if config is None:
         return _not_configured()
     ids = ids if ids is not None else []
+    if isinstance(ids, str):
+        raw_ids = ids.strip()
+        if not raw_ids:
+            return {"ok": False, "error": "invalid-id"}
+        if raw_ids.startswith("["):
+            try:
+                parsed_ids = json.loads(raw_ids)
+            except json.JSONDecodeError:
+                return {"ok": False, "error": "invalid-id"}
+            if not isinstance(parsed_ids, list):
+                return {"ok": False, "error": "invalid-id"}
+            ids = parsed_ids
+        else:
+            ids = [issue_id for issue_id in re.split(r"[\s,]+", raw_ids) if issue_id]
+            if not ids:
+                return {"ok": False, "error": "invalid-id"}
     has_query = isinstance(query, str) and bool(query.strip())
     has_ids = bool(ids)
     if has_query == has_ids:
@@ -281,42 +324,48 @@ def _preview(command: str, query: str = "", ids: list[str] | None = None) -> dic
         if len(resolved_ids) > _MAX_ISSUES:
             return {"ok": False, "error": "too-many", "count": len(resolved_ids)}
         issues = []
+        request_url = ""
         try:
             for issue_id in resolved_ids:
-                url = (
+                request_url = (
                     f"{config['YOUTRACK_URL']}/api/issues/{quote(issue_id, safe='')}"
                     f"?fields={_ISSUE_FIELDS}"
                 )
-                issues.append(_api_json(url, config["YOUTRACK_TOKEN"]))
-        except Exception:
-            return {"ok": False, "error": "upstream-error"}
+                issue = _api_json(request_url, config["YOUTRACK_TOKEN"])
+                if (
+                    not isinstance(issue, Mapping)
+                    or not isinstance(issue.get("idReadable"), str)
+                    or not _ISSUE_ID.fullmatch(issue["idReadable"])
+                ):
+                    return _upstream_error(ValueError("invalid issue response"), request_url)
+                issues.append(issue)
+        except Exception as error:
+            return _upstream_error(error, request_url)
     else:
         params = urlencode(
             (("query", query.strip()), ("$top", "26"), ("fields", _ISSUE_FIELDS)),
             safe="$(),",
         )
+        request_url = f"{config['YOUTRACK_URL']}/api/issues?{params}"
         try:
-            issues = _api_json(
-                f"{config['YOUTRACK_URL']}/api/issues?{params}", config["YOUTRACK_TOKEN"]
-            )
-        except Exception:
-            return {"ok": False, "error": "upstream-error"}
+            issues = _api_json(request_url, config["YOUTRACK_TOKEN"])
+        except Exception as error:
+            return _upstream_error(error, request_url)
         if not isinstance(issues, list):
-            return {"ok": False, "error": "upstream-error"}
+            return _upstream_error(ValueError("invalid issue list response"), request_url)
+        if any(
+            not isinstance(issue, Mapping)
+            or not isinstance(issue.get("idReadable"), str)
+            or not _ISSUE_ID.fullmatch(issue["idReadable"])
+            for issue in issues
+        ):
+            return _upstream_error(ValueError("invalid issue response"), request_url)
 
     count = len(issues)
     if count > _MAX_ISSUES:
         return {"ok": False, "error": "too-many", "count": count}
     if not count:
         return {"ok": False, "error": "no-issues"}
-    if any(
-        not isinstance(issue, Mapping)
-        or not isinstance(issue.get("idReadable"), str)
-        or not _ISSUE_ID.fullmatch(issue["idReadable"])
-        for issue in issues
-    ):
-        return {"ok": False, "error": "upstream-error"}
-
     batch_id = secrets.token_hex(4)
     command_display = _display_value(command)
     # The card shows a cut command so a long one cannot push the card past 400 characters.
@@ -357,6 +406,7 @@ def _preview(command: str, query: str = "", ids: list[str] | None = None) -> dic
     card_text = "\n".join(lines)
     if _slack_visible_length(card_text) > 400:
         return {"ok": False, "error": "card-too-long"}
+    slack_url = "https://slack.com/api/chat.postMessage"
     try:
         slack_response = _slack_call(
             config["SLACK_BOT_TOKEN"],
@@ -370,9 +420,9 @@ def _preview(command: str, query: str = "", ids: list[str] | None = None) -> dic
         card_ts = slack_response.get("ts")
         card_channel = slack_response.get("channel")
         if not all(isinstance(value, str) and value for value in (card_ts, card_channel)):
-            return {"ok": False, "error": "upstream-error"}
-    except Exception:
-        return {"ok": False, "error": "upstream-error"}
+            return _upstream_error(ValueError("invalid Slack response"), slack_url)
+    except Exception as error:
+        return _upstream_error(error, slack_url)
 
     batch = {
         "batch_id": batch_id,
@@ -419,15 +469,16 @@ def _apply(batch_id: str) -> dict[str, Any]:
     if config is None:
         return _not_configured()
 
+    command_url = f"{config['YOUTRACK_URL']}/api/commands"
     try:
         _api_json(
-            f"{config['YOUTRACK_URL']}/api/commands",
+            command_url,
             config["YOUTRACK_TOKEN"],
             method="POST",
             payload={"query": command, "issues": [{"idReadable": issue_id} for issue_id in ids]},
         )
-    except Exception:
-        return {"ok": False, "error": "upstream-error"}
+    except Exception as error:
+        return _upstream_error(error, command_url)
 
     # Persist this before readback and Slack delivery so a successful command
     # cannot be applied twice if a later notification step fails.
@@ -438,13 +489,14 @@ def _apply(batch_id: str) -> dict[str, Any]:
         return {"ok": False, "error": "state-error"}
 
     items = []
+    request_url = ""
     try:
         for issue_id in ids:
-            url = (
+            request_url = (
                 f"{config['YOUTRACK_URL']}/api/issues/{quote(issue_id, safe='')}"
                 f"?fields={_ISSUE_FIELDS}"
             )
-            issue = _api_json(url, config["YOUTRACK_TOKEN"])
+            issue = _api_json(request_url, config["YOUTRACK_TOKEN"])
             if not isinstance(issue, Mapping):
                 raise ValueError("YouTrack returned an invalid issue")
             items.append(
@@ -454,14 +506,15 @@ def _apply(batch_id: str) -> dict[str, Any]:
                     "state": _issue_state(issue),
                 }
             )
-    except Exception:
-        return {"ok": False, "error": "upstream-error"}
+    except Exception as error:
+        return _upstream_error(error, request_url)
 
     reply = "\n".join(
         f"• <{config['YOUTRACK_URL']}/issue/{item['id']}|{item['id']}> "
         f"{_escape_mrkdwn(item['summary'])} · {_escape_mrkdwn(item['state'])}"
         for item in items
     )
+    slack_url = "https://slack.com/api/chat.postMessage"
     try:
         _slack_call(
             config["SLACK_BOT_TOKEN"],
@@ -473,8 +526,8 @@ def _apply(batch_id: str) -> dict[str, Any]:
                 "mrkdwn": True,
             },
         )
-    except Exception:
-        return {"ok": False, "error": "upstream-error"}
+    except Exception as error:
+        return _upstream_error(error, slack_url)
     return {"ok": True, "batch_id": batch_id, "items": items}
 
 
@@ -509,7 +562,7 @@ def register(ctx: Any) -> None:
             "properties": {
                 "command": {"type": "string", "description": "YouTrack command to apply after approval."},
                 "query": {"type": "string", "description": "YouTrack search query; use this or ids."},
-                "ids": {"type": "array", "items": {"type": "string"}, "description": "Readable issue IDs; use this or query."},
+                "ids": {"type": "array", "items": {"type": "string"}, "description": "Array of readable issue keys; use this or query."},
             },
             "required": ["command"],
             "additionalProperties": False,
