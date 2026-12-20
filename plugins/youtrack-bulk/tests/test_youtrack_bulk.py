@@ -118,19 +118,23 @@ class YouTrackBulkTests(unittest.TestCase):
         slack_request = mocked.call_args_list[1].args[0]
         slack_payload = json.loads(slack_request.data)
         lines = slack_payload["text"].splitlines()
-        self.assertEqual(len(lines), 3)
+        self.assertEqual(len(lines), 4)
         self.assertTrue(
-            lines[0].startswith(":clipboard: <https://youtrack.example.test/issues?q=")
+            lines[0].startswith("<https://youtrack.example.test/issues?q=")
         )
-        self.assertIn(f"|Batch {result['batch_id']}>", lines[0])
+        self.assertIn(f"|2 issues> · `State: Fixed` · Batch {result['batch_id']}", lines[0])
         self.assertIn("issue%20id%3A%20DEMO-1%2CDEMO-2", lines[0])
-        self.assertIn(
-            "· 2 issues · command: `State: Fixed` · react :white_check_mark: to apply",
-            lines[0],
+        self.assertEqual(
+            lines[1],
+            "<https://youtrack.example.test/issue/DEMO-1|DEMO-1> "
+            "One &amp; &lt;two&gt; · Open → State: Fixed",
         )
-        self.assertIn("<https://youtrack.example.test/issue/DEMO-1|DEMO-1>", lines[1])
-        self.assertIn("One &amp; &lt;two&gt; · Open", lines[1])
-        self.assertIn("<https://youtrack.example.test/issue/DEMO-2|DEMO-2>", lines[2])
+        self.assertEqual(
+            lines[2],
+            "<https://youtrack.example.test/issue/DEMO-2|DEMO-2> "
+            "Another issue · In Progress → State: Fixed",
+        )
+        self.assertRegex(lines[3], r"^React ✅ to apply · expires \d\d:\d\d ET$")
 
         saved = youtrack_bulk._read_batch(result["batch_id"])
         self.assertIsNotNone(saved)
@@ -148,6 +152,47 @@ class YouTrackBulkTests(unittest.TestCase):
         )
         self.assertIn("created_at", saved)
         self.assertIn("expires_at", saved)
+
+    def test_preview_caps_25_issue_card_at_eight_lines_and_400_visible_characters(self) -> None:
+        issues = [
+            self.issue(f"DEMO-{number}", "Issue", "Open") for number in range(1, 26)
+        ]
+        with patch.object(
+            youtrack_bulk,
+            "urlopen",
+            side_effect=[
+                FakeResponse(issues),
+                FakeResponse({"ok": True, "channel": "C123456", "ts": "1710000000.2"}),
+            ],
+        ) as mocked:
+            result = youtrack_bulk._preview("State: Fixed", query="project: DEMO")
+
+        self.assertTrue(result["ok"])
+        slack_request = mocked.call_args_list[1].args[0]
+        text = json.loads(slack_request.data)["text"]
+        lines = text.splitlines()
+        self.assertEqual(len(lines), 8)
+        self.assertEqual(lines[6], "…and 20 more")
+        self.assertLessEqual(youtrack_bulk._slack_visible_length(text), 400)
+
+    def test_preview_cuts_a_long_command_on_the_card_and_keeps_it_in_the_batch(self) -> None:
+        issues = [self.issue(f"DEMO-{number}", "Issue", "Open") for number in range(1, 26)]
+        command = "tag " + "x" * 300
+        with patch.object(
+            youtrack_bulk,
+            "urlopen",
+            side_effect=[
+                FakeResponse(issues),
+                FakeResponse({"ok": True, "channel": "C123456", "ts": "1710000000.2"}),
+            ],
+        ) as mocked:
+            result = youtrack_bulk._preview(command, query="project: DEMO")
+
+        self.assertTrue(result["ok"])
+        text = json.loads(mocked.call_args_list[1].args[0].data)["text"]
+        self.assertLessEqual(youtrack_bulk._slack_visible_length(text), 400)
+        self.assertNotIn("x" * 60, text)
+        self.assertEqual(youtrack_bulk._read_batch(result["batch_id"])["command"], command)
 
     def test_hook_blocks_without_approval_reaction(self) -> None:
         self.save_batch()

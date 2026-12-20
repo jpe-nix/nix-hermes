@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from datetime import datetime, timedelta, timezone
+import html
 import json
 import os
 from pathlib import Path
@@ -12,6 +13,7 @@ import secrets
 from typing import Any
 from urllib.parse import quote, urlencode
 from urllib.request import Request, urlopen
+from zoneinfo import ZoneInfo
 
 _ISSUE_ID = re.compile(r"^[A-Z][A-Z0-9_]*-[0-9]+$")
 _BATCH_ID = re.compile(r"^[0-9a-f]{8}$")
@@ -117,18 +119,31 @@ def _slack_call(
     return decoded
 
 
-def _issue_state(issue: Mapping[str, Any]) -> str:
+def _display_value(value: Any) -> str:
+    if value is None:
+        return ""
+    display = " ".join(str(value).split())
+    return "" if display.casefold() in {"", "undefined", "null", "none"} else display
+
+
+def _issue_state_value(issue: Mapping[str, Any]) -> str:
     custom_fields = issue.get("customFields", [])
     if not isinstance(custom_fields, list):
-        return "Unknown"
+        return ""
     for field in custom_fields:
         if not isinstance(field, Mapping) or field.get("name") != "State":
             continue
         value = field.get("value")
         if isinstance(value, Mapping):
-            state = value.get("name")
-            return str(state) if state is not None else "Unknown"
-        return str(value) if value is not None else "Unknown"
+            return _display_value(value.get("name"))
+        return _display_value(value)
+    return ""
+
+
+def _issue_state(issue: Mapping[str, Any]) -> str:
+    state = _issue_state_value(issue)
+    if state:
+        return state
     return "Unknown"
 
 
@@ -136,11 +151,37 @@ def _escape_mrkdwn(value: Any) -> str:
     return str(value).replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
 
 
-def _issue_line(base_url: str, issue: Mapping[str, Any], state: str | None = None) -> str:
+def _slack_visible_length(text: str) -> int:
+    visible = re.sub(r"<[^|>]+\|([^>]+)>", r"\1", text)
+    visible = html.unescape(visible).replace("\\`", "").replace("`", "")
+    return len(visible)
+
+
+def _issue_line(
+    base_url: str,
+    issue: Mapping[str, Any],
+    command_display: str,
+    state: str | None = None,
+) -> str:
     issue_id = str(issue.get("idReadable", ""))
-    summary = _escape_mrkdwn(issue.get("summary", ""))
-    current_state = _escape_mrkdwn(state if state is not None else _issue_state(issue))
-    return f"• <{base_url}/issue/{issue_id}|{issue_id}> {summary} · {current_state}"
+    summary = _display_value(issue.get("summary"))
+    if len(summary) > 60:
+        summary = f"{summary[:59]}…"
+    summary = _escape_mrkdwn(summary).replace("`", "\\`")
+    current_state = _escape_mrkdwn(
+        _display_value(state if state is not None else _issue_state_value(issue))
+    ).replace("`", "\\`")
+    command = _escape_mrkdwn(_display_value(command_display)).replace("`", "\\`")
+    line = f"<{base_url}/issue/{issue_id}|{issue_id}>"
+    if summary:
+        line += f" {summary}"
+    if current_state:
+        line += f" · {current_state}"
+        if command:
+            line += f" → {command}"
+    elif command:
+        line += f" · {command}"
+    return line
 
 
 def _write_batch(batch: Mapping[str, Any]) -> None:
@@ -277,24 +318,52 @@ def _preview(command: str, query: str = "", ids: list[str] | None = None) -> dic
         return {"ok": False, "error": "upstream-error"}
 
     batch_id = secrets.token_hex(4)
-    command_display = command.strip().replace("\n", " ").replace("`", "\\`")
+    command_display = _display_value(command)
+    # The card shows a cut command so a long one cannot push the card past 400 characters.
+    if len(command_display) > 60:
+        command_display = f"{command_display[:59]}…"
     search_query = quote(
         f"issue id: {','.join(issue['idReadable'] for issue in issues)}", safe=""
     )
     batch_link = (
-        f"<{config['YOUTRACK_URL']}/issues?q={search_query}|Batch {batch_id}>"
+        f"<{config['YOUTRACK_URL']}/issues?q={search_query}|{count} issues>"
     )
-    lines = [
-        f":clipboard: {batch_link} · {count} issues · command: `{command_display}` · react :white_check_mark: to apply"
+    created = datetime.now(timezone.utc)
+    expires_at = created + _BATCH_TTL
+    expires_time = expires_at.astimezone(ZoneInfo("America/New_York")).strftime("%H:%M")
+    header_command = _escape_mrkdwn(command_display).replace("`", "\\`")
+    header = f"{batch_link} · `{header_command}` · Batch {batch_id}"
+    footer = f"React ✅ to apply · expires {expires_time} ET"
+    item_lines = [
+        _issue_line(config["YOUTRACK_URL"], issue, command_display) for issue in issues
     ]
-    lines.extend(_issue_line(config["YOUTRACK_URL"], issue) for issue in issues)
+    shown_items: list[str] = []
+    for item_line in item_lines[:5]:
+        candidate_items = [*shown_items, item_line]
+        remaining = count - len(candidate_items)
+        candidate_lines = [header, *candidate_items]
+        if remaining:
+            candidate_lines.append(f"…and {remaining} more")
+        candidate_lines.append(footer)
+        if _slack_visible_length("\n".join(candidate_lines)) > 400:
+            break
+        shown_items.append(item_line)
+
+    lines = [header, *shown_items]
+    remaining = count - len(shown_items)
+    if remaining:
+        lines.append(f"…and {remaining} more")
+    lines.append(footer)
+    card_text = "\n".join(lines)
+    if _slack_visible_length(card_text) > 400:
+        return {"ok": False, "error": "card-too-long"}
     try:
         slack_response = _slack_call(
             config["SLACK_BOT_TOKEN"],
             "chat.postMessage",
             {
                 "channel": config["YOUTRACK_APPROVALS_CHANNEL"],
-                "text": "\n".join(lines),
+                "text": card_text,
                 "mrkdwn": True,
             },
         )
@@ -305,7 +374,6 @@ def _preview(command: str, query: str = "", ids: list[str] | None = None) -> dic
     except Exception:
         return {"ok": False, "error": "upstream-error"}
 
-    created = datetime.now(timezone.utc)
     batch = {
         "batch_id": batch_id,
         "command": command.strip(),
@@ -314,7 +382,7 @@ def _preview(command: str, query: str = "", ids: list[str] | None = None) -> dic
         "channel": card_channel,
         "ts": card_ts,
         "created_at": created.isoformat(),
-        "expires_at": (created + _BATCH_TTL).isoformat(),
+        "expires_at": expires_at.isoformat(),
         "applied": False,
     }
     try:
