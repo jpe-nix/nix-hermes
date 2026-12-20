@@ -319,6 +319,9 @@ def _preview(command: str, query: str = "", ids: list[str] | None = None) -> dic
 
     batch_id = secrets.token_hex(4)
     command_display = _display_value(command)
+    # The card shows a cut command so a long one cannot push the card past 400 characters.
+    if len(command_display) > 60:
+        command_display = f"{command_display[:59]}…"
     search_query = quote(
         f"issue id: {','.join(issue['idReadable'] for issue in issues)}", safe=""
     )

@@ -175,6 +175,25 @@ class YouTrackBulkTests(unittest.TestCase):
         self.assertEqual(lines[6], "…and 20 more")
         self.assertLessEqual(youtrack_bulk._slack_visible_length(text), 400)
 
+    def test_preview_cuts_a_long_command_on_the_card_and_keeps_it_in_the_batch(self) -> None:
+        issues = [self.issue(f"DEMO-{number}", "Issue", "Open") for number in range(1, 26)]
+        command = "tag " + "x" * 300
+        with patch.object(
+            youtrack_bulk,
+            "urlopen",
+            side_effect=[
+                FakeResponse(issues),
+                FakeResponse({"ok": True, "channel": "C123456", "ts": "1710000000.2"}),
+            ],
+        ) as mocked:
+            result = youtrack_bulk._preview(command, query="project: DEMO")
+
+        self.assertTrue(result["ok"])
+        text = json.loads(mocked.call_args_list[1].args[0].data)["text"]
+        self.assertLessEqual(youtrack_bulk._slack_visible_length(text), 400)
+        self.assertNotIn("x" * 60, text)
+        self.assertEqual(youtrack_bulk._read_batch(result["batch_id"])["command"], command)
+
     def test_hook_blocks_without_approval_reaction(self) -> None:
         self.save_batch()
         with patch.object(
