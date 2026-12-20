@@ -27,7 +27,9 @@ def _valid_envelope(value: Any) -> bool:
         return False
 
     error = value["error"]
-    return error is None or (
+    if value["status"] == "ok":
+        return error is None
+    return (
         isinstance(error, dict)
         and isinstance(error.get("code"), str)
         and isinstance(error.get("message"), str)
