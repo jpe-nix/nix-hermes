@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.37.1](https://github.com/jpe-nix/nix-hermes/compare/nix-hermes-v0.37.0...nix-hermes-v0.37.1) (2026-12-20)
+
+
+### Bug Fixes
+
+* **youtrack-bulk:** accept string ids, log upstream failures, pair envelope status with error ([#317](https://github.com/jpe-nix/nix-hermes/issues/317)) ([4a1a7e6](https://github.com/jpe-nix/nix-hermes/commit/4a1a7e6a772cd416f748149ac32ba21d9c3a7a88))
+
 ## [0.37.0](https://github.com/jpe-nix/nix-hermes/compare/nix-hermes-v0.36.4...nix-hermes-v0.37.0) (2026-12-20)
 
 
