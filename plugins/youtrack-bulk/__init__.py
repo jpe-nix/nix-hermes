@@ -299,7 +299,7 @@ def _preview(
                 parsed_ids = json.loads(raw_ids)
             except json.JSONDecodeError:
                 return {"ok": False, "error": "invalid-id"}
-            if not isinstance(parsed_ids, list):
+            if not isinstance(parsed_ids, list) or not parsed_ids:
                 return {"ok": False, "error": "invalid-id"}
             ids = parsed_ids
         else:
@@ -562,7 +562,13 @@ def register(ctx: Any) -> None:
             "properties": {
                 "command": {"type": "string", "description": "YouTrack command to apply after approval."},
                 "query": {"type": "string", "description": "YouTrack search query; use this or ids."},
-                "ids": {"type": "array", "items": {"type": "string"}, "description": "Array of readable issue keys; use this or query."},
+                "ids": {
+                    "anyOf": [
+                        {"type": "array", "items": {"type": "string"}},
+                        {"type": "string"},
+                    ],
+                    "description": "Array of readable issue keys; use this or query; a comma-separated string is also accepted.",
+                },
             },
             "required": ["command"],
             "additionalProperties": False,

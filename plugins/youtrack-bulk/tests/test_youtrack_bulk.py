@@ -141,6 +141,13 @@ class YouTrackBulkTests(unittest.TestCase):
         self.assertEqual(result, {"ok": False, "error": "invalid-id"})
         mocked.assert_not_called()
 
+    def test_preview_rejects_empty_json_ids_string_without_network_calls(self) -> None:
+        with patch.object(youtrack_bulk, "urlopen") as mocked:
+            result = youtrack_bulk._preview("State: Fixed", ids="[]")
+
+        self.assertEqual(result, {"ok": False, "error": "invalid-id"})
+        mocked.assert_not_called()
+
     def test_preview_refuses_26_ids_in_string_without_network_calls(self) -> None:
         ids = ", ".join(f"DEMO-{number}" for number in range(1, 27))
         with patch.object(youtrack_bulk, "urlopen") as mocked:
@@ -509,6 +516,19 @@ class YouTrackBulkTests(unittest.TestCase):
         youtrack_bulk.register(HookContext())
         self.assertEqual(set(tools), {"youtrack_bulk_preview", "youtrack_bulk_apply"})
         self.assertEqual(set(hooks), {"pre_tool_call"})
+        preview_schema = tools["youtrack_bulk_preview"]["schema"]
+        ids_schema = preview_schema["properties"]["ids"]
+        self.assertEqual(
+            ids_schema["anyOf"],
+            [
+                {"type": "array", "items": {"type": "string"}},
+                {"type": "string"},
+            ],
+        )
+        self.assertEqual(
+            ids_schema["description"],
+            "Array of readable issue keys; use this or query; a comma-separated string is also accepted.",
+        )
 
 
 if __name__ == "__main__":
