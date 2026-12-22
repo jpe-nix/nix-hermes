@@ -2,7 +2,8 @@
 
 An ``ok`` reply passes only when the tool calls of the same turn back it. A claimed change needs a write tool that
 succeeded, and every id in the reply must appear in the request, the conversation or a tool call. Without a write,
-``readback`` becomes null, and an outcome that uses a word such as "created" says that no write succeeded.
+an outcome that states a finished one ("one task was created") is withheld, ``readback`` becomes null, and any other
+outcome that uses a word such as "created" says that no write succeeded.
 """
 
 from __future__ import annotations
@@ -23,11 +24,22 @@ _NEWLINES = re.compile(r"(?:\r\n|\r|\n)+")
 _TRACKER_TOOL = re.compile(r"^(?:mcp__|youtrack_)")
 _READ_TOOL = re.compile(r"(?:^|_)(?:list|read|get|search|find|syntax|page|preview)(?:_|$)")
 _FAILED_RESULT = re.compile(r'\\*"ok\\*":\s*false')
-_CLAIMS_WRITE = re.compile(
-    r"\b(?:added|applied|assigned|attached|changed|closed|commented|created|deleted|filed|linked|logged|marked|moved|"
-    r"posted|recorded|removed|reopened|updated)\b",
+_WRITE_WORD = (
+    r"(?:added|assigned|attached|changed|closed|commented|created|deleted|filed|linked|logged|marked|moved|posted|"
+    r"recorded|removed|reopened|updated)"
+)
+_CLAIMS_WRITE = re.compile(rf"\b(?:applied|{_WRITE_WORD})\b", re.IGNORECASE)
+# "One task was created" and "Added a comment" state a finished write; "created 2026-12-07" describes a record.
+_FINISHED_WRITE = re.compile(
+    rf"\b(?:was|were|been)\s+{_WRITE_WORD}\b(?!\s+(?:since|between|before|after|(?:on\s+)?\d{{4}}-))"
+    rf"|^\W*(?:(?:so|and|then|i)\s+)*{_WRITE_WORD}\s+(?:an?|the|one|new|task|ticket|issue|comment|label|"
+    r"\d+(?![-\d])|[a-z]+-\d+)\b",
     re.IGNORECASE,
 )
+_NOT_A_CLAIM = re.compile(
+    r"\b(?:no|not|nothing|none|never|without|already|if|whether|that|which|must|cannot)\b|n't", re.IGNORECASE
+)
+_CLAUSE_END = re.compile(r"[.;:,]\s|\n| but ")
 _CLAIMS_LOOKUP = re.compile(r"\b(?:found|list(?:ed)?|match(?:es|ed|ing)?|none|read|returned|returns)\b", re.IGNORECASE)
 _NO_WRITE_NOTE = " (Checked: no write succeeded in this run.)"
 _ID_KEY = re.compile(r"(?:^|_)(?:id|number)$")
@@ -99,11 +111,18 @@ def _named_ids(value: Any, key: str = "") -> list[str]:
     return []
 
 
+def _states_finished_write(outcome: str) -> bool:
+    return any(
+        _FINISHED_WRITE.search(clause) and not _NOT_A_CLAIM.search(clause) for clause in _CLAUSE_END.split(outcome)
+    )
+
+
 def _unbacked(envelope: dict[str, Any], turn: _Turn) -> str | None:
     """Say why the turn's tool calls do not support an ``ok`` reply, or return None."""
     if envelope["status"] != "ok":
         return None
-    if envelope["readback"] and not turn.wrote and _CLAIMS_WRITE.search(envelope["outcome"]):
+    claims_write = envelope["readback"] and _CLAIMS_WRITE.search(envelope["outcome"])
+    if not turn.wrote and (claims_write or _states_finished_write(envelope["outcome"])):
         return "The reply reports a write, but no write tool succeeded in this run. Nothing was changed."
     states_result = envelope["ids"] or envelope["items"] or _CLAIMS_LOOKUP.search(envelope["outcome"])
     if states_result and not turn.called and not turn.has_history:
