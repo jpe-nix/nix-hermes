@@ -42,7 +42,18 @@ value becomes the reply on the A2A and gateway path in the pinned upstream
 A valid envelope in the whole reply or a single fenced `json` block is left
 untransformed; otherwise, a valid envelope on the last non-empty line is
 salvaged. Invalid replies become an
-`agent_stopped` error envelope. The plugin applies only to profiles where it
+`agent_stopped` error envelope.
+
+It also records the tool calls of each turn (`pre_llm_call`, `post_tool_call`)
+and checks an `ok` reply against them. The reply becomes an `unbacked_reply`
+error when it reports a write and no write tool succeeded, when it names an id
+that is in neither the request, the conversation nor a tool call, or when a
+first turn reports records or a search without any tool result. Without a successful write,
+`readback` is null and an outcome that uses a word such as "created" says that
+no write succeeded. The hook holds the stream, so a reply never leaves before
+the check, and a failed check withholds it.
+
+The plugin applies only to profiles where it
 is installed. The deploying Ansible role installs plugins per profile home;
 wiring this plugin into deployments is out of scope here.
 
