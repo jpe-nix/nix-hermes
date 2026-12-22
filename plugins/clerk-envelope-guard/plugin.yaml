@@ -1,5 +1,7 @@
 name: clerk-envelope-guard
 version: "0.1.0"
-description: "Ensures clerk replies follow the required JSON envelope contract."
+description: "Ensures clerk replies follow the required JSON envelope and rest on tool results of the same run."
 provides_hooks:
+  - pre_llm_call
+  - post_tool_call
   - transform_llm_output
