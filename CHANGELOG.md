@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.38.1](https://github.com/jpe-nix/nix-hermes/compare/nix-hermes-v0.38.0...nix-hermes-v0.38.1) (2026-12-22)
+
+
+### Bug Fixes
+
+* **clerk-envelope-guard:** withhold a finished write claim that no tool call backs ([#323](https://github.com/jpe-nix/nix-hermes/issues/323)) ([6f8a0a4](https://github.com/jpe-nix/nix-hermes/commit/6f8a0a4e1401217993d16fe7885a34fad1f34a1e))
+
 ## [0.38.0](https://github.com/jpe-nix/nix-hermes/compare/nix-hermes-v0.37.1...nix-hermes-v0.38.0) (2026-12-22)
 
 
