@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.38.0](https://github.com/jpe-nix/nix-hermes/compare/nix-hermes-v0.37.1...nix-hermes-v0.38.0) (2026-12-22)
+
+
+### Features
+
+* **clerk-envelope-guard:** back every ok reply with tool results of the same turn ([#320](https://github.com/jpe-nix/nix-hermes/issues/320)) ([cd93a63](https://github.com/jpe-nix/nix-hermes/commit/cd93a63281cba5376c2bd3df0c7a70f303909ab2))
+
 ## [0.37.1](https://github.com/jpe-nix/nix-hermes/compare/nix-hermes-v0.37.0...nix-hermes-v0.37.1) (2026-12-20)
 
 
