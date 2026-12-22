@@ -290,6 +290,33 @@ class ToolEvidenceTests(unittest.TestCase):
         self.assertEqual(reply["status"], "ok")
         self.assertTrue(reply["outcome"].endswith("(Checked: no write succeeded in this run.)"))
 
+    def test_finished_write_claim_without_a_write_is_withheld(self) -> None:
+        for outcome in (
+            "No open task matching this subject was found, so one task was created in the inbox.",
+            "Added comment to task 11854 with the findings.",
+            "Created a task for the follow-up work.",
+        ):
+            with self.subTest(outcome=outcome):
+                clerk_envelope_guard._turns.clear()
+                reply = self._run(
+                    "File it.", [("mcp__tracker__tasks_list", {}, _TASK_LIST)], outcome=outcome, ids=["11854"]
+                )
+                self.assertEqual((reply["error"]["code"], reply["ids"]), ("unbacked_reply", []))
+
+    def test_read_that_describes_earlier_writes_keeps_its_answer(self) -> None:
+        for outcome in (
+            "Read the task; it was created on 2026-12-19 by the clerk, created 2026-12-19.",
+            "Found two tasks updated since 2026-12-17.",
+            "That title already exists as 11854, so no new task was created.",
+            "Read the task and returned its state and created time. Nothing was changed.",
+        ):
+            with self.subTest(outcome=outcome):
+                clerk_envelope_guard._turns.clear()
+                reply = self._run(
+                    "Read it.", [("mcp__tracker__tasks_read", {}, _TASK_LIST)], outcome=outcome, ids=["11854"]
+                )
+                self.assertEqual((reply["status"], reply["ids"]), ("ok", ["11854"]))
+
     def test_failure_reply_needs_no_evidence(self) -> None:
         error = {"code": "not_found", "message": "Missing"}
 
