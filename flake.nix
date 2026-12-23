@@ -91,14 +91,6 @@
       url = "github:splunk/splunk-agent-skills";
       flake = false;
     };
-
-    # Smart-home skills, authored beside the smart-home code they describe.
-    # Consumed only by the Jarvis bundle, which copies the skills/ tree
-    # byte-for-byte under skills/smart-home/. Not a flake.
-    ansible-smarthome = {
-      url = "github:jpe-ansible/ansible-smarthome";
-      flake = false;
-    };
   };
 
   outputs =
@@ -168,11 +160,11 @@
             soulAddendum = ./data/soul/splunk-specialist.md;
           };
 
-          # Jarvis runs the smart home: the shared skills plus the smart-home
-          # tree under skills/smart-home/.
+          # Jarvis runs the smart home: the shared skills plus the skills in
+          # data/smart-home, which only this bundle gets, under skills/smart-home/.
           jarvisBundle = mkBundle "jarvis" [ ] {
             vendorSkillTrees = {
-              smart-home = inputs.ansible-smarthome;
+              smart-home = ./data/smart-home;
             };
           };
 

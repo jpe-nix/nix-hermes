@@ -14,6 +14,7 @@ deployment machinery (systemd, cron fleet, watchdog, config.yaml, secrets).
 | Path                               | Role                                                                         |
 | ---------------------------------- | ---------------------------------------------------------------------------- |
 | `data/skills/dryvist/<skill>/`     | Hermes-specific skills (SKILL.md + scripts + tests)                          |
+| `data/smart-home/skills/<skill>/`  | Smart-home skills, shipped only in the Jarvis bundle                         |
 | `data/shared-skills-allowlist.nix` | Opt-in gate for reviewed workstation skills, one entry each                  |
 | `data/context-limits.json`         | Fleet context defaults, copied to each bundle                                |
 | `data/soul/profiles/`              | Profile addenda composed by the consuming role                               |
