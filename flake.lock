@@ -25,17 +25,33 @@
         ]
       },
       "locked": {
-        "lastModified": 1797682541,
-        "narHash": "sha256-UnH9n8stvZ+hTGhjPd9sa9jRurDsxsDKzOFuiRXeVhU=",
+        "lastModified": 1798009760,
+        "narHash": "sha256-4p5V49P04yhfKBGeh9qJqOgi6EOdkzTlCtCmL18pyJo=",
         "owner": "jpe-ai-agents",
         "repo": "ai-llm-prompts",
-        "rev": "907d6a72fba5d95de794b27e1353b4e89e01feb1",
+        "rev": "f8197b8b43b001d3a08676361b7555b7f979d0c9",
         "type": "github"
       },
       "original": {
         "owner": "jpe-ai-agents",
         "ref": "v1",
         "repo": "ai-llm-prompts",
+        "type": "github"
+      }
+    },
+    "ansible-smarthome": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1798009239,
+        "narHash": "sha256-dYO9Ynggk1lw3Lx3UYRXHPbNGjhDn/BG80L2C08kVBQ=",
+        "owner": "jpe-ansible",
+        "repo": "ansible-smarthome",
+        "rev": "a4228dbe93c2b7e552d3bcff1a748fb324f2a5bb",
+        "type": "github"
+      },
+      "original": {
+        "owner": "jpe-ansible",
+        "repo": "ansible-smarthome",
         "type": "github"
       }
     },
@@ -351,6 +367,7 @@
       "inputs": {
         "ai-assistant-instructions": "ai-assistant-instructions",
         "ai-llm-prompts": "ai-llm-prompts",
+        "ansible-smarthome": "ansible-smarthome",
         "browser-use": "browser-use",
         "claude-code-plugins": "claude-code-plugins_2",
         "dryvist-github": "dryvist-github",
