@@ -50,8 +50,8 @@ error when it reports a write and no write tool succeeded, when it names an id
 that is in neither the request, the conversation nor a tool call, or when a
 first turn reports records or a search without any tool result. Without a successful write,
 `readback` is null and an outcome that uses a word such as "created" says that
-no write succeeded. A clause copied from a tool result describes the record and
-counts as no claim. The hook holds the stream, so a reply never leaves before
+no write succeeded. Two or more clauses in a row copied from a tool result
+describe the record and count as no claim. The hook holds the stream, so a reply never leaves before
 the check, and a failed check withholds it.
 
 The plugin applies only to profiles where it

@@ -332,6 +332,17 @@ class ToolEvidenceTests(unittest.TestCase):
                 self.assertEqual((reply["status"], reply["readback"]), ("ok", None))
                 self.assertTrue(reply["outcome"].endswith("(Checked: no write succeeded in this run.)"))
 
+    def test_single_clause_that_echoes_a_tool_result_stays_a_claim(self) -> None:
+        result = json.dumps({"id": 11854, "history": "Checked the disk. Added a comment. Closed the window."})
+        for outcome in ("Added a comment.", "Read task 11854. Added a comment."):
+            with self.subTest(outcome=outcome):
+                clerk_envelope_guard._turns.clear()
+                reply = self._run(
+                    "Comment on 11854.", [("mcp__tracker__tasks_read", {"id": 11854}, result)],
+                    outcome=outcome, ids=["11854"], readback={"id": 11854},
+                )
+                self.assertEqual(reply["error"]["code"], "unbacked_reply")
+
     def test_text_quoted_from_the_request_stays_a_claim(self) -> None:
         reply = self._run(
             "Add this comment to 11854: Moved the disk.", [("mcp__tracker__tasks_read", {"id": 11854}, _TASK_LIST)],

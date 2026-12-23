@@ -121,10 +121,13 @@ def _words(text: str) -> str:
 
 
 def _own_clauses(outcome: str, turn: _Turn) -> list[str]:
-    """The clauses the agent wrote itself: text copied from a tool result describes the record."""
-    return [
-        clause for clause in _CLAUSE_END.split(outcome) if not any(_words(clause) in result for result in turn.results)
-    ]
+    """The clauses the agent wrote itself. Two neighbours that a tool result holds in a row are the record's text."""
+    clauses = [clause for clause in _CLAUSE_END.split(outcome) if clause.strip()]
+    copied: set[int] = set()
+    for i, pair in enumerate(zip(clauses, clauses[1:])):
+        if any(_words(" ".join(pair)) in result for result in turn.results):
+            copied |= {i, i + 1}
+    return [clause for i, clause in enumerate(clauses) if i not in copied]
 
 
 def _states_finished_write(clauses: list[str]) -> bool:
