@@ -91,6 +91,14 @@
       url = "github:splunk/splunk-agent-skills";
       flake = false;
     };
+
+    # Smart-home skills, authored beside the smart-home code they describe.
+    # Consumed only by the Jarvis bundle, which copies the skills/ tree
+    # byte-for-byte under skills/smart-home/. Not a flake.
+    ansible-smarthome = {
+      url = "github:jpe-ansible/ansible-smarthome";
+      flake = false;
+    };
   };
 
   outputs =
@@ -160,6 +168,14 @@
             soulAddendum = ./data/soul/splunk-specialist.md;
           };
 
+          # Jarvis runs the smart home: the shared skills plus the smart-home
+          # tree under skills/smart-home/.
+          jarvisBundle = mkBundle "jarvis" [ ] {
+            vendorSkillTrees = {
+              smart-home = inputs.ansible-smarthome;
+            };
+          };
+
           # Exercises the extraProfiles addition: the repo's default profile
           # addenda plus one extra file layered on top of them.
           extraProfilesBundle = mkBundle "hermes" [ ] {
@@ -169,7 +185,7 @@
           contextBudgetChecks = import ./checks/context-budget.nix {
             inherit pkgs;
             hermesBundle = bundle;
-            inherit donnaBundle;
+            inherit donnaBundle jarvisBundle;
             splunkBundle = splunkSpecialistBundle;
           };
         in
@@ -194,6 +210,7 @@
             hermes-bundle = bundle;
             donna-bundle = donnaBundle;
             pepper-bundle = pepperBundle;
+            jarvis-bundle = jarvisBundle;
             splunk-specialist-bundle = splunkSpecialistBundle;
             default = bundle;
           };
@@ -209,6 +226,7 @@
                 pkgs
                 bundle
                 donnaBundle
+                jarvisBundle
                 pepperBundle
                 pepperExcludedSkills
                 ;
@@ -219,21 +237,7 @@
               inherit pkgs bundle;
             };
 
-            # Every skill's tests/test_*.py, run against the source tree.
-            skill-tests = pkgs.runCommand "skill-tests" { nativeBuildInputs = [ pkgs.python3 ]; } ''
-              for d in ${./data/skills/dryvist}/*/tests; do
-                (cd "$d" && python3 -m unittest discover -s . -p 'test_*.py') || exit 1
-              done
-              touch $out
-            '';
-
-            plugin-tests = pkgs.runCommand "plugin-tests" { nativeBuildInputs = [ pkgs.python3 ]; } ''
-              python3 -m unittest discover -s ${./plugins/dryvist-guardrails}/tests -p 'test_*.py'
-              python3 -m unittest discover -s ${./plugins/clerk-envelope-guard}/tests -p 'test_*.py'
-              python3 -m unittest discover -s ${./plugins/youtrack-bulk}/tests -p 'test_*.py'
-              python3 -m unittest discover -s ${./plugins/youtrack-tools}/tests -p 'test_*.py'
-              touch $out
-            '';
+            inherit (import ./checks/unit-tests.nix { inherit pkgs; }) plugin-tests skill-tests;
 
             # Listed as a CHECK, not merely a package, because `nix flake
             # check` EVALUATES packages without building them — it prints
@@ -255,6 +259,7 @@
             # protection too — the coverage is a side effect, not a decision.
             donna-bundle = donnaBundle;
             pepper-bundle = pepperBundle;
+            jarvis-bundle = jarvisBundle;
             # Nothing else consumes it, so this entry is what makes `nix flake
             # check` actually build it and run the builder's assertions — the
             # same reasoning as the two above.

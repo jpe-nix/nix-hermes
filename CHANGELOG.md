@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.39.0](https://github.com/jpe-nix/nix-hermes/compare/nix-hermes-v0.38.1...nix-hermes-v0.39.0) (2026-12-23)
+
+
+### Features
+
+* build a bundle for Jarvis with the smart-home skills ([#326](https://github.com/jpe-nix/nix-hermes/issues/326)) ([e0e6cc4](https://github.com/jpe-nix/nix-hermes/commit/e0e6cc4671dfb869f6ae8637627b14d23818d96e))
+
 ## [0.38.1](https://github.com/jpe-nix/nix-hermes/compare/nix-hermes-v0.38.0...nix-hermes-v0.38.1) (2026-12-22)
 
 
