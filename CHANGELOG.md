@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.39.1](https://github.com/jpe-nix/nix-hermes/compare/nix-hermes-v0.39.0...nix-hermes-v0.39.1) (2026-12-23)
+
+
+### Bug Fixes
+
+* **clerk-envelope-guard:** treat text copied from a tool result as the record's words ([#329](https://github.com/jpe-nix/nix-hermes/issues/329)) ([a73b46c](https://github.com/jpe-nix/nix-hermes/commit/a73b46c6de70762f9ce15fc17032e2536977d7d0))
+
 ## [0.39.0](https://github.com/jpe-nix/nix-hermes/compare/nix-hermes-v0.38.1...nix-hermes-v0.39.0) (2026-12-23)
 
 
