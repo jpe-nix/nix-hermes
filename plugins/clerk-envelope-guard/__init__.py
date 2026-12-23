@@ -3,7 +3,7 @@
 An ``ok`` reply passes only when the tool calls of the same turn back it. A claimed change needs a write tool that
 succeeded, and every id in the reply must appear in the request, the conversation or a tool call. Without a write,
 an outcome that states a finished one ("one task was created") is withheld, ``readback`` becomes null, and any other
-outcome that uses a word such as "created" says that no write succeeded.
+outcome that uses a word such as "created" says that no write succeeded. Text copied from a tool result is no claim.
 """
 
 from __future__ import annotations
@@ -31,7 +31,8 @@ _WRITE_WORD = (
 _CLAIMS_WRITE = re.compile(rf"\b(?:applied|{_WRITE_WORD})\b", re.IGNORECASE)
 # "One task was created" and "Added a comment" state a finished write; "created 2026-12-07" describes a record.
 _FINISHED_WRITE = re.compile(
-    rf"\b(?:was|were|been)\s+{_WRITE_WORD}\b(?!\s+(?:since|between|before|after|(?:on\s+)?\d{{4}}-))"
+    rf"\b(?:was|were|been)\s+{_WRITE_WORD}\b"
+    r"(?!\s+(?:since|between|before|after|within|in\s+the\s+(?:last|past)|(?:on\s+)?\d{4}-))"
     rf"|^\W*(?:(?:so|and|then|i)\s+)*{_WRITE_WORD}\s+(?:an?|the|one|new|task|ticket|issue|comment|label|"
     r"\d+(?![-\d])|[a-z]+-\d+)\b",
     re.IGNORECASE,
@@ -51,6 +52,7 @@ class _Turn:
 
     def __init__(self) -> None:
         self.seen: list[str] = []
+        self.results: list[str] = []
         self.has_history = False
         self.called = False
         self.wrote = False
@@ -93,6 +95,7 @@ def _on_post_tool_call(
     if status != "ok" or _FAILED_RESULT.search(text) or not _TRACKER_TOOL.search(tool_name):
         return
     turn.called = True
+    turn.results.append(_words(text))
     turn.seen.append(_text(args))
     # A dispatcher tool such as do_action names the real operation in its arguments.
     action = args.get("action") if isinstance(args, dict) else None
@@ -111,18 +114,33 @@ def _named_ids(value: Any, key: str = "") -> list[str]:
     return []
 
 
-def _states_finished_write(outcome: str) -> bool:
-    return any(
-        _FINISHED_WRITE.search(clause) and not _NOT_A_CLAIM.search(clause) for clause in _CLAUSE_END.split(outcome)
-    )
+def _words(text: str) -> str:
+    """Only the words: a tool result escapes the line breaks and quotes that a reply shows plainly."""
+    plain = re.sub(r"\\+[nrt]", " ", text)
+    return " " + re.sub(r"\W+", " ", plain).strip() + " "
+
+
+def _own_clauses(outcome: str, turn: _Turn) -> list[str]:
+    """The clauses the agent wrote itself. Two neighbours that a tool result holds in a row are the record's text."""
+    clauses = [clause for clause in _CLAUSE_END.split(outcome) if clause.strip()]
+    copied: set[int] = set()
+    for i, pair in enumerate(zip(clauses, clauses[1:])):
+        if any(_words(" ".join(pair)) in result for result in turn.results):
+            copied |= {i, i + 1}
+    return [clause for i, clause in enumerate(clauses) if i not in copied]
+
+
+def _states_finished_write(clauses: list[str]) -> bool:
+    return any(_FINISHED_WRITE.search(clause) and not _NOT_A_CLAIM.search(clause) for clause in clauses)
 
 
 def _unbacked(envelope: dict[str, Any], turn: _Turn) -> str | None:
     """Say why the turn's tool calls do not support an ``ok`` reply, or return None."""
     if envelope["status"] != "ok":
         return None
-    claims_write = envelope["readback"] and _CLAIMS_WRITE.search(envelope["outcome"])
-    if not turn.wrote and (claims_write or _states_finished_write(envelope["outcome"])):
+    clauses = _own_clauses(envelope["outcome"], turn)
+    claims_write = envelope["readback"] and any(_CLAIMS_WRITE.search(clause) for clause in clauses)
+    if not turn.wrote and (claims_write or _states_finished_write(clauses)):
         return "The reply reports a write, but no write tool succeeded in this run. Nothing was changed."
     states_result = envelope["ids"] or envelope["items"] or _CLAIMS_LOOKUP.search(envelope["outcome"])
     if states_result and not turn.called and not turn.has_history:

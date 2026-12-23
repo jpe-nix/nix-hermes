@@ -307,6 +307,8 @@ class ToolEvidenceTests(unittest.TestCase):
         for outcome in (
             "Read the task; it was created on 2026-12-19 by the clerk, created 2026-12-19.",
             "Found two tasks updated since 2026-12-17.",
+            "These tickets were created within the past 24 hours.",
+            "These tickets were updated in the last 24 hours.",
             "That title already exists as 11854, so no new task was created.",
             "Read the task and returned its state and created time. Nothing was changed.",
         ):
@@ -316,6 +318,38 @@ class ToolEvidenceTests(unittest.TestCase):
                     "Read it.", [("mcp__tracker__tasks_read", {}, _TASK_LIST)], outcome=outcome, ids=["11854"]
                 )
                 self.assertEqual((reply["status"], reply["ids"]), ("ok", ["11854"]))
+
+    def test_text_quoted_from_a_tool_result_is_no_claim(self) -> None:
+        article = 'Rotation is done; no task link yet.\nMoved new->open. The "blue" label was removed.'
+        result = json.dumps({"result": json.dumps({"id": 11854, "body": article})})
+        for readback in (None, {"id": 11854}):
+            with self.subTest(readback=readback):
+                clerk_envelope_guard._turns.clear()
+                reply = self._run(
+                    "Return the last article of 11854.", [("mcp__desk__get_ticket", {"id": 11854}, result)],
+                    outcome=f"Read ticket 11854. Article: {article}", ids=["11854"], readback=readback,
+                )
+                self.assertEqual((reply["status"], reply["readback"]), ("ok", None))
+                self.assertTrue(reply["outcome"].endswith("(Checked: no write succeeded in this run.)"))
+
+    def test_single_clause_that_echoes_a_tool_result_stays_a_claim(self) -> None:
+        result = json.dumps({"id": 11854, "history": "Checked the disk. Added a comment. Closed the window."})
+        for outcome in ("Added a comment.", "Read task 11854. Added a comment."):
+            with self.subTest(outcome=outcome):
+                clerk_envelope_guard._turns.clear()
+                reply = self._run(
+                    "Comment on 11854.", [("mcp__tracker__tasks_read", {"id": 11854}, result)],
+                    outcome=outcome, ids=["11854"], readback={"id": 11854},
+                )
+                self.assertEqual(reply["error"]["code"], "unbacked_reply")
+
+    def test_text_quoted_from_the_request_stays_a_claim(self) -> None:
+        reply = self._run(
+            "Add this comment to 11854: Moved the disk.", [("mcp__tracker__tasks_read", {"id": 11854}, _TASK_LIST)],
+            outcome="Added the comment. Moved the disk.", ids=["11854"],
+        )
+
+        self.assertEqual(reply["error"]["code"], "unbacked_reply")
 
     def test_failure_reply_needs_no_evidence(self) -> None:
         error = {"code": "not_found", "message": "Missing"}
