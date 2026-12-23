@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.40.0](https://github.com/jpe-nix/nix-hermes/compare/nix-hermes-v0.39.1...nix-hermes-v0.40.0) (2026-12-23)
+
+
+### Features
+
+* **skills:** cover all show lights and leave the plate check to a person ([#332](https://github.com/jpe-nix/nix-hermes/issues/332)) ([428cf58](https://github.com/jpe-nix/nix-hermes/commit/428cf58948a004c1220d7cc3665b1b44516f5993))
+
 ## [0.39.1](https://github.com/jpe-nix/nix-hermes/compare/nix-hermes-v0.39.0...nix-hermes-v0.39.1) (2026-12-23)
 
 

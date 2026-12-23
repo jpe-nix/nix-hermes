@@ -39,22 +39,6 @@
         "type": "github"
       }
     },
-    "ansible-smarthome": {
-      "flake": false,
-      "locked": {
-        "lastModified": 1798009239,
-        "narHash": "sha256-dYO9Ynggk1lw3Lx3UYRXHPbNGjhDn/BG80L2C08kVBQ=",
-        "owner": "jpe-ansible",
-        "repo": "ansible-smarthome",
-        "rev": "a4228dbe93c2b7e552d3bcff1a748fb324f2a5bb",
-        "type": "github"
-      },
-      "original": {
-        "owner": "jpe-ansible",
-        "repo": "ansible-smarthome",
-        "type": "github"
-      }
-    },
     "browser-use": {
       "flake": false,
       "locked": {
@@ -367,7 +351,6 @@
       "inputs": {
         "ai-assistant-instructions": "ai-assistant-instructions",
         "ai-llm-prompts": "ai-llm-prompts",
-        "ansible-smarthome": "ansible-smarthome",
         "browser-use": "browser-use",
         "claude-code-plugins": "claude-code-plugins_2",
         "dryvist-github": "dryvist-github",
