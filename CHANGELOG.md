@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.40.1](https://github.com/jpe-nix/nix-hermes/compare/nix-hermes-v0.40.0...nix-hermes-v0.40.1) (2026-12-23)
+
+
+### Bug Fixes
+
+* **skills:** remove the smart-home skills from this repository ([#334](https://github.com/jpe-nix/nix-hermes/issues/334)) ([b52172b](https://github.com/jpe-nix/nix-hermes/commit/b52172bdaff112879fa2cf69425cbabe34d49d7a))
+
 ## [0.40.0](https://github.com/jpe-nix/nix-hermes/compare/nix-hermes-v0.39.1...nix-hermes-v0.40.0) (2026-12-23)
 
 
