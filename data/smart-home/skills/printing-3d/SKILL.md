@@ -1,7 +1,7 @@
 ---
 name: printing-3d
 description: Prepare a 3D print from a link or a saved model - import it, match the colours to the loaded filament, slice it for the printer, put it in the queue, and tell the person how to start it. Also reports on the printer and reminds after three idle days.
-version: 1.0.0
+version: 1.1.0
 license: MIT
 metadata:
   hermes:
@@ -47,6 +47,10 @@ You prepare prints. A person starts them, always.
 8. Answer with the model, the colours, the print time, the filament it uses,
    and that it waits for them to press start.
 
+**A print has finished.** The next one can't start until the plate is empty and
+marked as clear. Ask a person to take the print off and mark the plate as clear.
+That alone starts nothing: the next job still waits for them to press start.
+
 **Print it again.** Find the last finished print. If its sliced file is still
 in the library, add that to the queue. If not, prepare it again from the model.
 
@@ -63,6 +67,7 @@ Name the last two or three models and offer to prepare one again.
 
 - Never start, resume or restart a print, not even when asked. Say that it is
   in the queue and where the start button is.
+- Never mark the plate as clear yourself. Only a person who has looked at it can.
 - A file that was sliced for another printer does not work. Slice the original
   model again.
 - Not every model can be imported. If the import is refused, say so and ask
