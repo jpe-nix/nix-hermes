@@ -39,7 +39,7 @@
   # passes neither evaluates to the same derivation it evaluated to before
   # they existed:
   #
-  # - vendorSkillTrees: namespace -> input holding an upstream `skills/` tree.
+  # - vendorSkillTrees: namespace -> input or local path holding a `skills/` tree.
   #   The tree is copied byte-for-byte to skills/<namespace>/, one upstream
   #   directory per skill with every file preserved; no upstream file is ever
   #   edited in transit. A namespace that would land on a skills/ path the
