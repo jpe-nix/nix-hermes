@@ -160,13 +160,8 @@
             soulAddendum = ./data/soul/splunk-specialist.md;
           };
 
-          # Jarvis runs the smart home: the shared skills plus the skills in
-          # data/smart-home, which only this bundle gets, under skills/smart-home/.
-          jarvisBundle = mkBundle "jarvis" [ ] {
-            vendorSkillTrees = {
-              smart-home = ./data/smart-home;
-            };
-          };
+          # Jarvis runs the smart home. His own skills are not part of this bundle.
+          jarvisBundle = mkBundle "jarvis" [ ] { };
 
           # Exercises the extraProfiles addition: the repo's default profile
           # addenda plus one extra file layered on top of them.
@@ -218,7 +213,6 @@
                 pkgs
                 bundle
                 donnaBundle
-                jarvisBundle
                 pepperBundle
                 pepperExcludedSkills
                 ;

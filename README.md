@@ -64,8 +64,7 @@ wiring this plugin into deployments is out of scope here.
 - `nix build .#splunk-specialist-bundle` — the default bundle plus the
   official Splunk agent skills under `skills/splunk/` and a Splunk and Cribl
   specialty addendum appended to its `SOUL.md`.
-- `nix build .#jarvis-bundle` — the Jarvis persona and the shared skills plus
-  the smart-home skills of `data/smart-home/` under `skills/smart-home/`.
+- `nix build .#jarvis-bundle` — the Jarvis persona and the shared skills.
 - `nix flake check` — build + validate every skill's frontmatter and the
   SOUL.md composition, serving-tokenizer context budgets, skill tests, and
   plugin tests.
