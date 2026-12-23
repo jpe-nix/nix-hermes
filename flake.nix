@@ -91,6 +91,14 @@
       url = "github:splunk/splunk-agent-skills";
       flake = false;
     };
+
+    # Smart-home skills, authored beside the smart-home code they describe.
+    # Consumed only by the Jarvis bundle, which copies the skills/ tree
+    # byte-for-byte under skills/smart-home/. Not a flake.
+    ansible-smarthome = {
+      url = "github:jpe-ansible/ansible-smarthome";
+      flake = false;
+    };
   };
 
   outputs =
@@ -160,6 +168,14 @@
             soulAddendum = ./data/soul/splunk-specialist.md;
           };
 
+          # Jarvis runs the smart home: the shared skills plus the smart-home
+          # tree under skills/smart-home/.
+          jarvisBundle = mkBundle "jarvis" [ ] {
+            vendorSkillTrees = {
+              smart-home = inputs.ansible-smarthome;
+            };
+          };
+
           # Exercises the extraProfiles addition: the repo's default profile
           # addenda plus one extra file layered on top of them.
           extraProfilesBundle = mkBundle "hermes" [ ] {
@@ -169,7 +185,7 @@
           contextBudgetChecks = import ./checks/context-budget.nix {
             inherit pkgs;
             hermesBundle = bundle;
-            inherit donnaBundle;
+            inherit donnaBundle jarvisBundle;
             splunkBundle = splunkSpecialistBundle;
           };
         in
@@ -194,6 +210,7 @@
             hermes-bundle = bundle;
             donna-bundle = donnaBundle;
             pepper-bundle = pepperBundle;
+            jarvis-bundle = jarvisBundle;
             splunk-specialist-bundle = splunkSpecialistBundle;
             default = bundle;
           };
@@ -209,6 +226,7 @@
                 pkgs
                 bundle
                 donnaBundle
+                jarvisBundle
                 pepperBundle
                 pepperExcludedSkills
                 ;
@@ -255,6 +273,7 @@
             # protection too — the coverage is a side effect, not a decision.
             donna-bundle = donnaBundle;
             pepper-bundle = pepperBundle;
+            jarvis-bundle = jarvisBundle;
             # Nothing else consumes it, so this entry is what makes `nix flake
             # check` actually build it and run the builder's assertions — the
             # same reasoning as the two above.

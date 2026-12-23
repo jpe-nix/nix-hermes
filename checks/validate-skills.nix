@@ -2,11 +2,13 @@
 # skill loader needs, every allowlisted shared skill actually arrived, and
 # SOUL.md really is base + Hermes variant.
 # Pepper-specific skill exclusions are also checked against its bundle output,
-# as are the Splunk specialist bundle's SOUL addendum and vendored skill tree.
+# as are the Splunk specialist bundle's SOUL addendum and vendored skill tree,
+# and the smart-home skills of the Jarvis bundle.
 {
   pkgs,
   bundle,
   donnaBundle,
+  jarvisBundle,
   pepperBundle,
   pepperExcludedSkills,
   splunkBundle,
@@ -127,6 +129,16 @@ pkgs.runCommand "validate-skills" { } ''
 
   splunkSkills=$(find ${splunkBundle}/skills/splunk -mindepth 2 -maxdepth 2 -name SKILL.md)
   [ -n "$splunkSkills" ] || { echo "no vendored Splunk skill arrived in the bundle"; fail=1; }
+
+  # The smart-home skills are authored for Hermes, so each one must carry the
+  # frontmatter the loader needs.
+  for skill in christmas-lights device-care home-status printing-3d; do
+    s="${jarvisBundle}/skills/smart-home/$skill/SKILL.md"
+    [ -f "$s" ] || { echo "smart-home skill missing from the Jarvis bundle: $skill"; fail=1; continue; }
+    for field in name description version; do
+      grep -q "^$field:" "$s" || { echo "missing frontmatter '$field': $s"; fail=1; }
+    done
+  done
 
   [ "$fail" -eq 0 ] || exit 1
   touch $out
