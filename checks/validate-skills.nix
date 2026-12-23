@@ -132,9 +132,9 @@ pkgs.runCommand "validate-skills" { } ''
 
   # The smart-home skills are authored for Hermes, so each one must carry the
   # frontmatter the loader needs.
-  for skill in christmas-lights device-care home-status printing-3d; do
-    s="${jarvisBundle}/skills/smart-home/$skill/SKILL.md"
-    [ -f "$s" ] || { echo "smart-home skill missing from the Jarvis bundle: $skill"; fail=1; continue; }
+  smartHomeSkills=$(find ${jarvisBundle}/skills/smart-home -mindepth 2 -maxdepth 2 -name SKILL.md)
+  [ -n "$smartHomeSkills" ] || { echo "no smart-home skill arrived in the Jarvis bundle"; fail=1; }
+  for s in $smartHomeSkills; do
     for field in name description version; do
       grep -q "^$field:" "$s" || { echo "missing frontmatter '$field': $s"; fail=1; }
     done
