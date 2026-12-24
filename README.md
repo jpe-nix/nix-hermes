@@ -32,7 +32,11 @@ result/
 
 The `dryvist-guardrails` plugin blocks Home Assistant service calls outside
 `notify` and selected GitHub write commands when
-`DRYVIST_GUARDRAILS_GITHUB_READONLY` is enabled.
+`DRYVIST_GUARDRAILS_GITHUB_READONLY` is enabled. A job scheduled in a chat takes a
+prompt, a schedule and a page address, runs with the scheduled tool list and
+reports to that chat. In Slack only a listed person can schedule. Such jobs
+carry the name prefix `chat:`, and jobs declared in code can't be changed or
+removed from a chat.
 The `youtrack-tools` plugin provides deterministic issue paging, checked batch creation, and issue-link management.
 
 The `clerk-envelope-guard` plugin ensures clerk replies follow the JSON
