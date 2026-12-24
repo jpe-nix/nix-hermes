@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.41.0](https://github.com/jpe-nix/nix-hermes/compare/nix-hermes-v0.40.1...nix-hermes-v0.41.0) (2026-12-24)
+
+
+### Features
+
+* **guardrails:** keep scheduled jobs from a chat to prompt, schedule and page ([#338](https://github.com/jpe-nix/nix-hermes/issues/338)) ([a07640a](https://github.com/jpe-nix/nix-hermes/commit/a07640a5858787e5a9efd3938e354dd09c8b8721))
+
 ## [0.40.1](https://github.com/jpe-nix/nix-hermes/compare/nix-hermes-v0.40.0...nix-hermes-v0.40.1) (2026-12-23)
 
 
