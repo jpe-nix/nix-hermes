@@ -1,22 +1,5 @@
 {
   "nodes": {
-    "ai-assistant-instructions": {
-      "flake": false,
-      "locked": {
-        "lastModified": 1797075789,
-        "narHash": "sha256-YI1GZF0dItN8ILFnzYeJ10DpvdE9idH7Uahj4bh6VFo=",
-        "owner": "dryvist",
-        "repo": "ai-assistant-instructions",
-        "rev": "cad139e26ec7044271dc3fe1aaa4744b18bd7091",
-        "type": "github"
-      },
-      "original": {
-        "owner": "dryvist",
-        "ref": "v1",
-        "repo": "ai-assistant-instructions",
-        "type": "github"
-      }
-    },
     "ai-llm-prompts": {
       "inputs": {
         "claude-code-plugins": "claude-code-plugins",
@@ -349,7 +332,6 @@
     },
     "root": {
       "inputs": {
-        "ai-assistant-instructions": "ai-assistant-instructions",
         "ai-llm-prompts": "ai-llm-prompts",
         "browser-use": "browser-use",
         "claude-code-plugins": "claude-code-plugins_2",
