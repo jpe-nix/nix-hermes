@@ -1,6 +1,6 @@
 name: dryvist-guardrails
-version: "0.2.0"
-description: "Blocks Home Assistant control outside notifications and selected GitHub writes in read-only profiles, and trims text before a clerk's JSON reply when the profile enables it."
+version: "0.3.0"
+description: "Blocks Home Assistant control outside notifications and selected GitHub writes in read-only profiles, keeps scheduled jobs to a prompt, a schedule and a page address, and trims text before a clerk's JSON reply when the profile enables it."
 provides_hooks:
   - pre_tool_call
   - transform_llm_output

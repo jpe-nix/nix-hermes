@@ -135,6 +135,72 @@ class GuardrailTests(unittest.TestCase):
     def test_allows_github_writes_when_disabled(self) -> None:
         self.assertIsNone(self.call_with_flag("", "terminal", {"command": "gh pr create"}))
 
+    def schedule(
+        self, args: object, *, platform: str = "slack", user: str = "U1", allowed: str = "U1, U2",
+        job: str | None = "chat: Tea",
+    ) -> object:
+        session = {"HERMES_SESSION_PLATFORM": platform, "HERMES_SESSION_USER_ID": user}
+        with (
+            patch.dict(os.environ, {guardrails._SLACK_ALLOWED_USERS_ENV: allowed}),
+            patch.object(guardrails, "_session_value", side_effect=session.__getitem__),
+            patch.object(guardrails, "_job_name", return_value=job),
+        ):
+            return guardrails._on_pre_tool_call("cronjob_manage", args)
+
+    def test_allows_plain_scheduling(self) -> None:
+        for args in (
+            {"action": "list"},
+            {"action": "create", "name": "chat: Tea", "schedule": "in 20m", "prompt": "Tea",
+             "timezone": "America/New_York"},
+            {"action": "create", "name": "chat: Page", "schedule": "every 2h", "prompt": "Report changes",
+             "monitor": "https://example.com/feed", "deliver": "origin", "failure_deliver": "local"},
+            {"action": "update", "job_id": "a1", "script": "", "monitor": "", "workdir": None,
+             "no_agent": False, "enabled_toolsets": []},
+            {"action": "remove", "job_id": "a1"},
+        ):
+            with self.subTest(args=args):
+                self.assertIsNone(self.schedule(args))
+
+    def test_blocks_scheduling_arguments_that_widen_a_job(self) -> None:
+        for name, value in (
+            ("script", "report.py"),
+            ("monitor_script", "check.sh"),
+            ("monitor", "check.sh"),
+            ("monitor_url", "file:///etc/hosts"),
+            ("workdir", "/srv"),
+            ("no_agent", True),
+            ("enabled_toolsets", ["browser"]),
+            ("deliver", "all"),
+            ("deliver", "origin,slack:C1"),
+            ("failure_deliver", "slack:C1"),
+        ):
+            for action in ("create", "update"):
+                with self.subTest(name=name, value=value, action=action):
+                    result = self.schedule({"action": action, name: value})
+                    self.assertEqual(result["action"], "block")
+                    self.assertIn(f"without: {name}.", result["message"])
+
+    def test_scheduling_in_slack_needs_a_listed_person(self) -> None:
+        for user, allowed in (("B1", "U1"), ("", "U1"), ("U1", ""), ("U1", "*"), ("*", "*")):
+            with self.subTest(user=user, allowed=allowed):
+                self.assertEqual(self.schedule({"action": "list"}, user=user, allowed=allowed)["action"], "block")
+        self.assertIsNone(self.schedule({"action": "list"}, platform="", user="", allowed=""))
+
+    def test_jobs_from_a_chat_carry_the_prefix(self) -> None:
+        for args, name in (
+            ({"action": "create", "name": "Tea", "prompt": "x"}, "chat: Tea"),
+            ({"action": "create", "prompt": "Drink\n tea"}, "chat: Drink tea"),
+            ({"action": "update", "job_id": "a1", "name": "Coffee"}, "chat: Coffee"),
+        ):
+            with self.subTest(args=args):
+                self.assertEqual(self.schedule(args), {"action": "modify", "args": {"name": name}})
+
+    def test_jobs_declared_in_code_are_not_changed_or_removed(self) -> None:
+        for action, blocked in (("update", True), ("remove", True), ("pause", False), ("run", False)):
+            with self.subTest(action=action):
+                result = self.schedule({"action": action, "job_id": "a1", "schedule": "every 2h"}, job="daily-digest")
+                self.assertEqual(result is not None and result["action"] == "block", blocked)
+
     def test_evaluation_error_blocks_only_guarded_tools(self) -> None:
         with (
             patch.dict(os.environ, {guardrails._GITHUB_READONLY_ENV: "1"}),
@@ -143,6 +209,7 @@ class GuardrailTests(unittest.TestCase):
             result = guardrails._on_pre_tool_call("terminal", {"command": "git status"})
             self.assertEqual(result["action"], "block")
             self.assertIsNone(guardrails._on_pre_tool_call("web_search", {"query": "test"}))
+        self.assertEqual(guardrails._on_pre_tool_call("cronjob_manage", None)["action"], "block")
 
 
 if __name__ == "__main__":
