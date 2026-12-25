@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.41.1](https://github.com/jpe-nix/nix-hermes/compare/nix-hermes-v0.41.0...nix-hermes-v0.41.1) (2026-12-25)
+
+
+### Bug Fixes
+
+* **youtrack-tools:** create issues with a summary and a description only ([#343](https://github.com/jpe-nix/nix-hermes/issues/343)) ([0d853ee](https://github.com/jpe-nix/nix-hermes/commit/0d853eef63916aff508c0a30bfc427352cc92ee4))
+
 ## [0.41.0](https://github.com/jpe-nix/nix-hermes/compare/nix-hermes-v0.40.1...nix-hermes-v0.41.0) (2026-12-24)
 
 
