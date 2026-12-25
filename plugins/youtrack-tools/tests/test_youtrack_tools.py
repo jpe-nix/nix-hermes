@@ -46,19 +46,6 @@ def _projects_response() -> _Response:
     return _Response([{"id": "0-1", "shortName": "PRJ"}])
 
 
-def _project_fields_response() -> _Response:
-    return _Response(
-        [
-            {
-                "id": "0-2",
-                "$type": "EnumProjectCustomField",
-                "field": {"name": "Type", "fieldType": {"isMultiValue": False}},
-                "bundle": {"values": [{"name": "Task"}, {"name": "Bug"}]},
-            }
-        ]
-    )
-
-
 class YouTrackTests(unittest.TestCase):
     def test_request_retries_rate_limit_and_honours_capped_retry_after(self) -> None:
         responses = [_http_error(429, "45"), _Response([])]
@@ -223,7 +210,6 @@ class YouTrackTests(unittest.TestCase):
         ]
         responses = [
             _projects_response(),
-            _project_fields_response(),
             _Response([]),
             _Response([]),
             _Response([]),
@@ -233,8 +219,8 @@ class YouTrackTests(unittest.TestCase):
             _Response(readback),
         ]
         items = [
-            {"summary": "First", "description": "First description", "fields": {"Type": "Task"}},
-            {"summary": "Second", "fields": {"Type": "Bug"}},
+            {"summary": "First", "description": "First description"},
+            {"summary": "Second"},
             {"summary": "Third"},
         ]
         with (
@@ -265,14 +251,11 @@ class YouTrackTests(unittest.TestCase):
             {
                 "project": {"id": "0-1"},
                 "summary": "First",
-                "customFields": [
-                    {"name": "Type", "$type": "SingleEnumIssueCustomField", "value": {"name": "Task"}}
-                ],
                 "description": "First description",
             },
         )
         self.assertEqual(requests[-1].method, "GET")
-        self.assertEqual(urlopen_mock.call_count, 9)
+        self.assertEqual(urlopen_mock.call_count, 8)
 
     def test_create_issues_reports_existing_exact_summary_without_creating(self) -> None:
         with (
@@ -282,7 +265,6 @@ class YouTrackTests(unittest.TestCase):
                 "urlopen",
                 side_effect=[
                     _projects_response(),
-                    _project_fields_response(),
                     _Response([{"idReadable": "PRJ-9", "summary": "Same summary"}]),
                 ],
             ) as urlopen_mock,
@@ -298,31 +280,28 @@ class YouTrackTests(unittest.TestCase):
                 "existing": 1,
             },
         )
-        self.assertEqual(urlopen_mock.call_count, 3)
+        self.assertEqual(urlopen_mock.call_count, 2)
         self.assertTrue(all(call.args[0].method == "GET" for call in urlopen_mock.call_args_list))
 
-    def test_create_issues_rejects_unknown_field_value_before_creation(self) -> None:
+    def test_create_issues_refuses_an_unexpected_key_without_a_request(self) -> None:
         with (
             patch.dict(os.environ, _ENV),
-            patch.object(
-                youtrack,
-                "urlopen",
-                side_effect=[_projects_response(), _project_fields_response()],
-            ) as urlopen_mock,
+            patch.object(youtrack, "urlopen") as urlopen_mock,
         ):
             result = youtrack.youtrack_create_issues(
-                "PRJ", [{"summary": "Bad value", "fields": {"Type": "Not a type"}}]
+                "PRJ", [{"summary": "Extra key", "fields": {"Type": "Task"}}]
             )
 
         self.assertEqual(
             result,
             {
                 "ok": False,
-                "error": "invalid-field",
-                "problems": [{"field": "Type", "value": "Not a type", "allowed": ["Task", "Bug"]}],
+                "error": "unexpected-key",
+                "keys": ["fields"],
+                "message": "Create the issue with summary and description only, then set other fields with update_issue.",
             },
         )
-        self.assertEqual(urlopen_mock.call_count, 2)
+        urlopen_mock.assert_not_called()
 
     def test_create_issues_rejects_more_than_twenty_items_without_http(self) -> None:
         items = [{"summary": f"Issue {index}"} for index in range(21)]
@@ -351,7 +330,6 @@ class YouTrackTests(unittest.TestCase):
                 "urlopen",
                 side_effect=[
                     _projects_response(),
-                    _project_fields_response(),
                     _Response([]),
                     _Response({"id": "internal-id"}),
                 ],
@@ -363,7 +341,7 @@ class YouTrackTests(unittest.TestCase):
             result,
             {"ok": False, "error": "request-failed", "items": [], "created": 0, "existing": 0},
         )
-        self.assertEqual(urlopen_mock.call_count, 4)
+        self.assertEqual(urlopen_mock.call_count, 3)
 
     def test_create_issues_does_not_report_ok_when_readback_is_older_than_call(self) -> None:
         with (
@@ -374,7 +352,6 @@ class YouTrackTests(unittest.TestCase):
                 "urlopen",
                 side_effect=[
                     _projects_response(),
-                    _project_fields_response(),
                     _Response([]),
                     _Response({"idReadable": "PRJ-1"}),
                     _Response(
@@ -407,7 +384,6 @@ class YouTrackTests(unittest.TestCase):
         ]
         responses = [
             _projects_response(),
-            _project_fields_response(),
             _Response([]),
             _Response([]),
             _Response({"idReadable": "PRJ-1"}),
@@ -449,7 +425,6 @@ class YouTrackTests(unittest.TestCase):
                 "urlopen",
                 side_effect=[
                     _projects_response(),
-                    _project_fields_response(),
                     _Response([]),
                     _Response([]),
                     _Response({"idReadable": "PRJ-1"}),

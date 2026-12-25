@@ -35,14 +35,6 @@ _RETRYABLE_STATUS_CODES = frozenset({429, 502, 503, 504})
 _MAX_RETRY_DELAY = 30
 _MAX_BATCH_SIZE = 20
 _SEARCH_PAGE_SIZE = 42
-_PROJECT_FIELD_TYPES = {
-    "EnumProjectCustomField": ("SingleEnumIssueCustomField", "MultiEnumIssueCustomField"),
-    "StateProjectCustomField": ("StateIssueCustomField", None),
-    "UserProjectCustomField": ("SingleUserIssueCustomField", "MultiUserIssueCustomField"),
-    "OwnedProjectCustomField": ("SingleOwnedIssueCustomField", "MultiOwnedIssueCustomField"),
-    "VersionProjectCustomField": ("SingleVersionIssueCustomField", "MultiVersionIssueCustomField"),
-    "BuildProjectCustomField": ("SingleBuildIssueCustomField", "MultiBuildIssueCustomField"),
-}
 
 
 class _RequestError(Exception):
@@ -216,46 +208,6 @@ def _normalise_field_value(value: Any) -> Any:
     return value
 
 
-def _project_field_values(project_field: Mapping[str, Any]) -> list[dict[str, Any]]:
-    bundle = project_field.get("bundle")
-    values = bundle.get("values") if isinstance(bundle, Mapping) else None
-    if not isinstance(values, list):
-        return []
-    return [dict(value) for value in values if isinstance(value, Mapping)]
-
-
-def _issue_custom_field(project_field: Mapping[str, Any], value_name: str) -> dict[str, Any] | None:
-    project_field_type = project_field.get("$type")
-    field_types = _PROJECT_FIELD_TYPES.get(project_field_type)
-    if field_types is None:
-        return None
-    field = project_field.get("field")
-    field_type = field.get("fieldType") if isinstance(field, Mapping) else None
-    is_multi = isinstance(field_type, Mapping) and field_type.get("isMultiValue") is True
-    issue_field_type = field_types[1] if is_multi else field_types[0]
-    if issue_field_type is None:
-        return None
-
-    matching_value = next(
-        (
-            value
-            for value in _project_field_values(project_field)
-            if value.get("name", value.get("login")) == value_name
-        ),
-        None,
-    )
-    if matching_value is None:
-        return None
-
-    value_key = "login" if project_field_type == "UserProjectCustomField" else "name"
-    value_entity = {value_key: matching_value.get(value_key, value_name)}
-    issue_value: Any = [value_entity] if is_multi else value_entity
-    field_name = field.get("name") if isinstance(field, Mapping) else None
-    if not isinstance(field_name, str):
-        return None
-    return {"name": field_name, "$type": issue_field_type, "value": issue_value}
-
-
 def _find_project_issue(project: str, summary: str) -> dict[str, Any] | None:
     query = f"project: {project}"
     if "'" not in summary:
@@ -284,43 +236,6 @@ def _find_project_issue(project: str, summary: str) -> dict[str, Any] | None:
         if len(issues) < _SEARCH_PAGE_SIZE:
             return None
         offset += _SEARCH_PAGE_SIZE
-
-
-def _project_field_map(project_fields: list[Any]) -> dict[str, Mapping[str, Any]]:
-    result: dict[str, Mapping[str, Any]] = {}
-    for project_field in project_fields:
-        if not isinstance(project_field, Mapping):
-            continue
-        field = project_field.get("field")
-        field_name = field.get("name") if isinstance(field, Mapping) else None
-        if isinstance(field_name, str):
-            result[field_name] = project_field
-    return result
-
-
-def _field_problems(
-    items: list[Mapping[str, Any]], project_fields: Mapping[str, Mapping[str, Any]]
-) -> list[dict[str, Any]]:
-    problems: list[dict[str, Any]] = []
-    reported: set[tuple[str, str]] = set()
-    for item in items:
-        fields = item.get("fields", {})
-        if not isinstance(fields, Mapping):
-            continue
-        for field_name, value_name in fields.items():
-            if not isinstance(field_name, str) or not isinstance(value_name, str):
-                continue
-            project_field = project_fields.get(field_name)
-            allowed = [
-                str(value.get("name", value.get("login")))
-                for value in _project_field_values(project_field)
-                if value.get("name", value.get("login")) is not None
-            ] if project_field is not None else []
-            field_key = (field_name, value_name)
-            if value_name not in allowed and field_key not in reported:
-                problems.append({"field": field_name, "value": value_name, "allowed": allowed})
-                reported.add(field_key)
-    return problems
 
 
 def _rows_for_batch(
@@ -424,18 +339,23 @@ def youtrack_create_issues(
     for item in items:
         if not isinstance(item, Mapping):
             return {"ok": False, "error": "bad-items"}
+        unexpected_keys = sorted(str(key) for key in item if key not in {"summary", "description"})
+        if unexpected_keys:
+            return {
+                "ok": False,
+                "error": "unexpected-key",
+                "keys": unexpected_keys,
+                "message": "Create the issue with summary and description only, then set other fields with update_issue.",
+            }
         summary = item.get("summary")
         description = item.get("description")
-        fields = item.get("fields", {})
         if (
             not isinstance(summary, str)
             or not summary.strip()
             or (description is not None and not isinstance(description, str))
-            or not isinstance(fields, Mapping)
-            or any(not isinstance(name, str) or not isinstance(value, str) for name, value in fields.items())
         ):
             return {"ok": False, "error": "bad-items"}
-        normalized_items.append({"summary": summary, "description": description, "fields": fields})
+        normalized_items.append({"summary": summary, "description": description})
 
     try:
         projects = _request(
@@ -459,26 +379,9 @@ def youtrack_create_issues(
         project_short_name = resolved_project.get("shortName") if isinstance(resolved_project, Mapping) else None
         if not isinstance(project_id, str) or not isinstance(project_short_name, str):
             return {"ok": False, "error": "project-not-found"}
-
-        project_fields_data = _request(
-            "GET",
-            f"/api/admin/projects/{project_id}/customFields",
-            params={
-                "$top": 100,
-                "fields": "id,$type,field(name,fieldType(isMultiValue)),bundle(values(name,login))",
-            },
-        )
-        if not isinstance(project_fields_data, list):
-            raise _RequestError
     except _RequestError:
         return {"ok": False, "error": "request-failed"}
 
-    project_fields = _project_field_map(project_fields_data)
-    problems = _field_problems(normalized_items, project_fields)
-    if problems:
-        return {"ok": False, "error": "invalid-field", "problems": problems}
-
-    field_payloads: dict[str, list[dict[str, Any]]] = {}
     item_by_summary: dict[str, dict[str, Any]] = {}
     summaries: list[str] = []
     for item in normalized_items:
@@ -487,27 +390,6 @@ def youtrack_create_issues(
             continue
         item_by_summary[summary] = item
         summaries.append(summary)
-        custom_fields: list[dict[str, Any]] = []
-        for field_name, value_name in item["fields"].items():
-            issue_field = _issue_custom_field(project_fields[field_name], value_name)
-            if issue_field is None:
-                return {
-                    "ok": False,
-                    "error": "invalid-field",
-                    "problems": [
-                        {
-                            "field": field_name,
-                            "value": value_name,
-                            "allowed": [
-                                str(value.get("name", value.get("login")))
-                                for value in _project_field_values(project_fields[field_name])
-                                if value.get("name", value.get("login")) is not None
-                            ],
-                        }
-                    ],
-                }
-            custom_fields.append(issue_field)
-        field_payloads[summary] = custom_fields
 
     existing: dict[str, dict[str, Any]] = {}
     try:
@@ -528,7 +410,6 @@ def youtrack_create_issues(
         payload: dict[str, Any] = {
             "project": {"id": project_id},
             "summary": summary,
-            "customFields": field_payloads[summary],
         }
         if item["description"] is not None:
             payload["description"] = item["description"]
@@ -730,13 +611,9 @@ _CREATE_ISSUES_SCHEMA = {
                     "properties": {
                         "summary": {"type": "string", "description": "Issue summary."},
                         "description": {"type": "string", "description": "Optional issue description."},
-                        "fields": {
-                            "type": "object",
-                            "description": "Custom-field names mapped to value names.",
-                            "additionalProperties": {"type": "string"},
-                        },
                     },
                     "required": ["summary"],
+                    "additionalProperties": False,
                 },
             },
             "parent": {"type": "string", "description": "Optional readable parent issue ID."},
