@@ -36,10 +36,9 @@
 
     # Owner of cross-harness skills — the ones whose behavior must be identical
     # here and on the workstation CLIs. This is the plugin marketplace, and it
-    # owns every skill in the estate that is not authored in data/skills here;
-    # ai-assistant-instructions deliberately ships configuration only, so a
-    # skill may not live there. Consumed only through
-    # data/shared-skills-allowlist.nix, never wholesale. Not a flake.
+    # owns every skill in the estate that is not authored in data/skills here.
+    # Consumed only through data/shared-skills-allowlist.nix, never wholesale.
+    # Not a flake.
     #
     # The marketplace layout is Claude Code's, but each allowlisted skill is
     # reviewed for cross-harness use and copied unchanged into this bundle.
@@ -50,19 +49,6 @@
     # lacks it fails the build rather than shipping quietly.
     claude-code-plugins = {
       url = "github:JacobPEvans-ai/claude-code-plugins?ref=v6";
-      flake = false;
-    };
-
-    # Owner of the shared agentsmd rules — the always-on behavioral contract
-    # every workstation harness already follows (Claude/Codex/Gemini via
-    # AGENTS.md/CLAUDE.md/GEMINI.md symlinks). Hermes runs unattended and
-    # lib/bundle.nix copies the four always-on files unchanged to
-    # rules/always-on/ and ships the on-demand tier alongside them; Hermes
-    # reads both by path, while SOUL.md stays lean.
-    #
-    # Tracks the default branch (develop).
-    ai-assistant-instructions = {
-      url = "github:dryvist/ai-assistant-instructions?ref=v1";
       flake = false;
     };
 
@@ -123,7 +109,6 @@
                   ai-llm-prompts
                   browser-use
                   claude-code-plugins
-                  ai-assistant-instructions
                   jpe-ai-voice
                   ;
               }

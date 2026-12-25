@@ -27,9 +27,7 @@ deployment machinery (systemd, cron fleet, watchdog, config.yaml, secrets).
   read from the immutable `ai-llm-prompts` input with OKF frontmatter
   stripped at build time. This repository owns Hermes skills and the profile
   addenda under `data/soul/profiles/`.
-- SOUL.md contains only the shared base and named persona. The four
-  always-on workstation rules are copied unchanged under
-  `$out/rules/always-on/` for read-by-path access.
+- SOUL.md contains only the shared base and named persona.
 - Always-on context budgets: `data/context-limits.json`; the `checks/context-budget.nix` gate uses Qwen's serving tokenizer. Never raise one to fit content.
 - Locally authored `data/skills/dryvist/` skills must keep `name:`,
   `description:`, `version:`, and the `metadata.hermes` block Hermes uses.

@@ -5,14 +5,10 @@
 #   result/SOUL.md                      shared base + named agent persona
 #   result/limits.json                  fleet context limits
 #   result/soul/profiles/*.md           profile addenda
-#   result/rules/always-on/*.md          always-on rules read by path
-#   result/rules/on-demand/...          rule tier read by path, not delivered
 #
 # SOUL.md is composed fresh from the locked ai-llm-prompts catalog's
 # autonomous-base.md and the named agent's surface. OKF frontmatter is stripped
-# before delivery; prompt ownership never drifts back into this repo. The four
-# always-on workstation rules stay owned by ai-assistant-instructions and are
-# copied unchanged under rules/always-on for read-by-path access.
+# before delivery; prompt ownership never drifts back into this repo.
 #
 # Skills come from two places. Most are authored here under data/skills. Skills
 # every harness needs — identical behavior for this agent and for the
@@ -24,7 +20,6 @@
   ai-llm-prompts,
   browser-use,
   claude-code-plugins,
-  ai-assistant-instructions,
   jpe-ai-voice,
   # Which persona this bundle carries. The value is BOTH the catalog fragment
   # basename (auto-ai-agent/<agent>.md) and the derivation name prefix, so a
@@ -152,14 +147,6 @@ pkgs.runCommand "${agent}-bundle" { } (
         ${ai-llm-prompts}/auto-ai-agent/${agent}.md
       printf '\n'
     } > $out/SOUL.md
-
-    # Rules stay outside the always-on persona and are read by path.
-    mkdir -p $out/rules/always-on $out/rules/on-demand
-    cp ${ai-assistant-instructions}/AGENTS.md $out/rules/always-on/AGENTS.md
-    for rule in soul operating-core public-disclosure; do
-      cp ${ai-assistant-instructions}/agentsmd/rules/$rule.md $out/rules/always-on/$rule.md
-    done
-    cp -R ${ai-assistant-instructions}/agentsmd/rules/on-demand/. $out/rules/on-demand/
 
     mkdir -p $out/soul/profiles
     cp -R ${../data/soul/profiles}/. $out/soul/profiles/
