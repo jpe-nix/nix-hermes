@@ -9,11 +9,15 @@
     touch $out
   '';
 
-  plugin-tests = pkgs.runCommand "plugin-tests" { nativeBuildInputs = [ pkgs.python3 ]; } ''
-    python3 -m unittest discover -s ${../plugins/dryvist-guardrails}/tests -p 'test_*.py'
-    python3 -m unittest discover -s ${../plugins/clerk-envelope-guard}/tests -p 'test_*.py'
-    python3 -m unittest discover -s ${../plugins/youtrack-bulk}/tests -p 'test_*.py'
-    python3 -m unittest discover -s ${../plugins/youtrack-tools}/tests -p 'test_*.py'
-    touch $out
-  '';
+  plugin-tests =
+    pkgs.runCommand "plugin-tests"
+      { nativeBuildInputs = [ (pkgs.python3.withPackages (ps: [ ps.pillow ])) ]; }
+      ''
+        python3 -m unittest discover -s ${../plugins/dryvist-guardrails}/tests -p 'test_*.py'
+        python3 -m unittest discover -s ${../plugins/clerk-envelope-guard}/tests -p 'test_*.py'
+        python3 -m unittest discover -s ${../plugins/youtrack-bulk}/tests -p 'test_*.py'
+        python3 -m unittest discover -s ${../plugins/youtrack-tools}/tests -p 'test_*.py'
+        python3 -m unittest discover -s ${../plugins/curtain-tools}/tests -p 'test_*.py'
+        touch $out
+      '';
 }

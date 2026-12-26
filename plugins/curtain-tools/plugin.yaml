@@ -1,0 +1,5 @@
+name: curtain-tools
+version: "0.1.0"
+description: "Render a text drawing into GIFs for a 20 by 26 curtain light."
+provides_tools:
+  - curtain_render
