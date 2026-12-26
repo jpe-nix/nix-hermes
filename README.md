@@ -36,6 +36,9 @@ carry the name prefix `chat:`, and jobs declared in code can't be changed or
 removed from a chat.
 The `youtrack-tools` plugin provides deterministic issue paging, checked batch creation, and issue-link management.
 
+The `curtain-tools` plugin turns a text drawing into GIFs for a 20 by 26 curtain
+light. It writes only into its own folder under the Hermes image cache.
+
 The `clerk-envelope-guard` plugin ensures clerk replies follow the JSON
 envelope contract. It uses Hermes' `transform_llm_output` hook, whose return
 value becomes the reply on the A2A and gateway path in the pinned upstream
