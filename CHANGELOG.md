@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.42.0](https://github.com/jpe-nix/nix-hermes/compare/nix-hermes-v0.41.1...nix-hermes-v0.42.0) (2026-12-26)
+
+
+### Features
+
+* **curtain-tools:** render a text drawing into curtain GIFs ([#346](https://github.com/jpe-nix/nix-hermes/issues/346)) ([c36bbb4](https://github.com/jpe-nix/nix-hermes/commit/c36bbb4bf1d07874cb74093f06f94758c7f5fb7a))
+
 ## [0.41.1](https://github.com/jpe-nix/nix-hermes/compare/nix-hermes-v0.41.0...nix-hermes-v0.41.1) (2026-12-25)
 
 
