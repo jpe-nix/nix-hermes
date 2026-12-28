@@ -47,7 +47,7 @@ context, you will overflow and die. So **every** search you run MUST be bounded:
    ```spl
    | tstats count, max(_time) as last_time where index=* by index, sourcetype
    | eval mins_ago = round((now() - last_time)/60, 1)
-   | sort - mins_ago
+   | sort 0 - mins_ago
    ```
 
    Never `index=* | stats …` over raw events.
