@@ -124,6 +124,8 @@ pkgs.runCommand "validate-skills" { } ''
     || { echo "splunk specialist SOUL.md missing its specialty addendum"; fail=1; }
   grep -q '^Scope rule, which overrides' ${splunkBundle}/SOUL.md \
     || { echo "splunk specialist SOUL.md missing its scope rule"; fail=1; }
+  grep -qF 'always `| sort 0' ${splunkBundle}/SOUL.md \
+    || { echo "splunk specialist SOUL.md missing Insider's Splunk Secrets"; fail=1; }
 
   splunkSkills=$(find ${splunkBundle}/skills/splunk -mindepth 2 -maxdepth 2 -name SKILL.md)
   [ -n "$splunkSkills" ] || { echo "no vendored Splunk skill arrived in the bundle"; fail=1; }

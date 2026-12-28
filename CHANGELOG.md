@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.43.0](https://github.com/jpe-nix/nix-hermes/compare/nix-hermes-v0.42.0...nix-hermes-v0.43.0) (2026-12-28)
+
+
+### Features
+
+* **splunk:** add Insider's Splunk Secrets to the specialist prompt ([#349](https://github.com/jpe-nix/nix-hermes/issues/349)) ([634025c](https://github.com/jpe-nix/nix-hermes/commit/634025cbd6f582b4e6c45a5ff0c49b08a57f535e))
+
 ## [0.42.0](https://github.com/jpe-nix/nix-hermes/compare/nix-hermes-v0.41.1...nix-hermes-v0.42.0) (2026-12-26)
 
 
