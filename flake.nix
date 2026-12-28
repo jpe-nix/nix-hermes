@@ -142,7 +142,16 @@
             vendorSkillTrees = {
               splunk = inputs.splunk-agent-skills;
             };
-            soulAddendum = ./data/soul/splunk-specialist.md;
+            soulAddendum = pkgs.concatText "splunk-soul-addendum.md" [
+              ./data/soul/splunk-specialist.md
+              ./data/soul/insiders-splunk-secrets.md
+            ];
+            # Room for the Splunk secrets list; the role deploys the same character limit.
+            limits = {
+              soul_base_max_tokens = 3400;
+              soul_max_tokens = 4000;
+              context_file_max_chars = 24000;
+            };
           };
 
           # Jarvis runs the smart home. His own skills are not part of this bundle.
