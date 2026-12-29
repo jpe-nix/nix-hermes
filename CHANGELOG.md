@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.44.0](https://github.com/jpe-nix/nix-hermes/compare/nix-hermes-v0.43.1...nix-hermes-v0.44.0) (2026-12-29)
+
+
+### Features
+
+* **dryvist-guardrails:** limit listed jobs to the Inbox clerk ([#352](https://github.com/jpe-nix/nix-hermes/issues/352)) ([2479f7b](https://github.com/jpe-nix/nix-hermes/commit/2479f7ba8faa33881b0f28bfc9d985f9fc92e5ef))
+
 ## [0.43.1](https://github.com/jpe-nix/nix-hermes/compare/nix-hermes-v0.43.0...nix-hermes-v0.43.1) (2026-12-29)
 
 
