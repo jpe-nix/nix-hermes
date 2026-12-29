@@ -30,7 +30,7 @@
     # input-addressed, so a relock moves hermes-bundle's path even when every
     # shipped byte is the same — a path change proves nothing on its own.
     ai-llm-prompts = {
-      url = "git+https://github.com/jpe-ai-agents/ai-llm-prompts?ref=v1&rev=ce707e2a2eb83a9468d9af2a9fb01a2fcdcec8d0&shallow=1";
+      url = "git+https://github.com/jpe-ai-agents/ai-llm-prompts?ref=v1&rev=f7f1790d07aad5fb5c7e53f04c6bf0e117d3f3cb&shallow=1";
       inputs.nixpkgs.follows = "nixpkgs";
     };
 

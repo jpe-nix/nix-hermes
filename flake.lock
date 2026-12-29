@@ -8,17 +8,17 @@
         ]
       },
       "locked": {
-        "lastModified": 1798562360,
-        "narHash": "sha256-LWE/AXNrBDAZBd+Yib1Nhc8cxbclOxO/X+SPTrRQt5M=",
+        "lastModified": 1798577216,
+        "narHash": "sha256-fG1rbRq3TCu20mFSf8y09HcrsItT0c9GOfDL+KXg6+Y=",
         "ref": "v1",
-        "rev": "ce707e2a2eb83a9468d9af2a9fb01a2fcdcec8d0",
+        "rev": "f7f1790d07aad5fb5c7e53f04c6bf0e117d3f3cb",
         "shallow": true,
         "type": "git",
         "url": "https://github.com/jpe-ai-agents/ai-llm-prompts"
       },
       "original": {
         "ref": "v1",
-        "rev": "ce707e2a2eb83a9468d9af2a9fb01a2fcdcec8d0",
+        "rev": "f7f1790d07aad5fb5c7e53f04c6bf0e117d3f3cb",
         "shallow": true,
         "type": "git",
         "url": "https://github.com/jpe-ai-agents/ai-llm-prompts"
