@@ -44,4 +44,5 @@ jobs:
         nix:
           - '**.nix'
           - 'flake.lock'
+          - 'plugins/**'
     secrets: inherit
