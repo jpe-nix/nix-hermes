@@ -6,6 +6,7 @@ from collections.abc import Callable
 import importlib.util
 import os
 from pathlib import Path
+from typing import Any
 import unittest
 from unittest.mock import patch
 
@@ -17,6 +18,9 @@ SPEC.loader.exec_module(guardrails)
 
 
 class GuardrailTests(unittest.TestCase):
+    def setUp(self) -> None:
+        guardrails._inbox_only_runs.clear()
+
     def call_with_flag(self, flag: str, tool_name: str, args: dict[str, str] | None) -> object:
         with patch.dict(os.environ, {guardrails._GITHUB_READONLY_ENV: flag}):
             return guardrails._on_pre_tool_call(tool_name, args)
@@ -200,6 +204,49 @@ class GuardrailTests(unittest.TestCase):
             with self.subTest(action=action):
                 result = self.schedule({"action": action, "job_id": "a1", "schedule": "every 2h"}, job="daily-digest")
                 self.assertEqual(result is not None and result["action"] == "block", blocked)
+
+    def a2a(
+        self, tool_name: str, args: object, *, task_id: str = "cron:a1b2:r1", job: str | None = "web-research",
+        listed: str = "web-research, weekly-scouting",
+    ) -> Any:
+        with (
+            patch.dict(os.environ, {guardrails._A2A_INBOX_JOBS_ENV: listed}),
+            patch.object(guardrails, "_job_name", return_value=job),
+        ):
+            return guardrails._on_pre_tool_call(tool_name, args, task_id=task_id)
+
+    def test_listed_job_reaches_only_the_inbox_clerk(self) -> None:
+        inbox = "vikunja-clerk-inbox"
+        self.assertIsNone(self.a2a("a2a_call", {"agent": inbox, "message": "x"}))
+        for args in (
+            {"agent": "vikunja-clerk"},
+            {"agent": "zammad-clerk"},
+            {"agent": "Vikunja-Clerk-Inbox"},
+            {"agent": f"https://gateway.example.invalid/a2a/{inbox}"},
+            {"agent": [inbox]},
+            {"agent_name": "zammad-clerk"},
+            {"agent": inbox, "name": "vikunja-clerk"},
+            {},
+            None,
+        ):
+            with self.subTest(args=args):
+                self.assertEqual(self.a2a("a2a_call", args)["action"], "block")
+        for tool_name in ("a2a_orchestrate", "a2a_discover", "a2a_list", "a2a_history", "delegate_task", "kanban_create"):
+            with self.subTest(tool_name=tool_name):
+                self.assertEqual(self.a2a(tool_name, {"agent": inbox})["action"], "block")
+
+    def test_a2a_limit_applies_only_to_listed_scheduled_jobs(self) -> None:
+        full = {"agent": "vikunja-clerk"}
+        for case in ({"listed": ""}, {"task_id": "20261229_chat"}, {"job": "daily-digest"}):
+            with self.subTest(case=case):
+                self.assertIsNone(self.a2a("a2a_call", full, **case))
+        # A job that cannot be looked up is limited.
+        self.assertEqual(self.a2a("a2a_call", full, job=None, task_id="cron:a1b2:r2")["action"], "block")
+
+    def test_a_run_keeps_the_answer_of_its_first_tool_call(self) -> None:
+        self.assertIsNone(self.a2a("todo", {}))
+        result = self.a2a("a2a_call", {"agent": "vikunja-clerk"}, job="another-job")
+        self.assertEqual(result["action"], "block")
 
     def test_evaluation_error_blocks_only_guarded_tools(self) -> None:
         with (

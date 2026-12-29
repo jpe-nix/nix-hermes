@@ -33,7 +33,9 @@ The `dryvist-guardrails` plugin blocks Home Assistant service calls outside
 prompt, a schedule and a page address, runs with the scheduled tool list and
 reports to that chat. In Slack only a listed person can schedule. Such jobs
 carry the name prefix `chat:`, and jobs declared in code can't be changed or
-removed from a chat.
+removed from a chat. A scheduled job named in
+`DRYVIST_GUARDRAILS_A2A_INBOX_JOBS` (comma separated) may use A2A only to send
+to the create-only `vikunja-clerk-inbox` peer, and may not use the kanban or delegation tools.
 The `youtrack-tools` plugin provides deterministic issue paging, checked batch creation, and issue-link management.
 
 The `curtain-tools` plugin turns a text drawing into GIFs for a 20 by 26 curtain
