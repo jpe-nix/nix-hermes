@@ -1,7 +1,7 @@
 ---
 name: dryvist-zammad-incidents
 description: Open, update, dedupe, triage, resolve, and auto-close typed homelab incidents in Zammad (ITSM system of record) via REST — keyed on finding_key, typed outage/weakness/hygiene with per-type closure, lifecycle-tagged to yield to human touch
-version: 1.3.0
+version: 1.3.1
 author: dryvist homelab
 license: MIT
 platforms: [linux]
@@ -22,9 +22,14 @@ Reach it over REST with `curl`/`jq`. `ZAMMAD_URL` and `ZAMMAD_API_TOKEN` are
 already in your process (systemd EnvironmentFile) — never print them:
 
 ```bash
-curl -sS -H "Authorization: Token token=$ZAMMAD_API_TOKEN" \
+curl -sS -H "Authorization: Token $ZAMMAD_API_TOKEN" \
   -H 'Content-Type: application/json' "$ZAMMAD_URL/api/v1/<path>"
 ```
+
+Send the header exactly so, by the variable's name. Older text can show a
+header as `***`: never copy that. `401 Can't find User for Token` means Zammad
+knows no such token: first check that your own command sent the variable, and
+only then report the token as broken.
 
 ---
 
@@ -103,7 +108,7 @@ Notes, readings, and status changes go on the **existing thread**, never a
 new ticket:
 
 ```bash
-curl -sS -X POST -H "Authorization: Token token=$ZAMMAD_API_TOKEN" \
+curl -sS -X POST -H "Authorization: Token $ZAMMAD_API_TOKEN" \
   -H 'Content-Type: application/json' "$ZAMMAD_URL/api/v1/ticket_articles" -d '{
     "ticket_id": <id>,
     "subject": "triage update",
@@ -124,7 +129,7 @@ condition to evaluate. Every pass, for every `new` ticket:
 1. **Move to `open`** (`state_id` 2) — leaving it `new` is never valid:
 
    ```bash
-   curl -sS -X PUT -H "Authorization: Token token=$ZAMMAD_API_TOKEN" \
+   curl -sS -X PUT -H "Authorization: Token $ZAMMAD_API_TOKEN" \
      -H 'Content-Type: application/json' "$ZAMMAD_URL/api/v1/tickets/<id>" \
      -d '{"state_id": 2}'
    ```
@@ -153,7 +158,7 @@ Confirmed recovered (a bounded query, not "it went quiet") and Section 6's
 quiet period has elapsed:
 
 ```bash
-curl -sS -X PUT -H "Authorization: Token token=$ZAMMAD_API_TOKEN" \
+curl -sS -X PUT -H "Authorization: Token $ZAMMAD_API_TOKEN" \
   -H 'Content-Type: application/json' "$ZAMMAD_URL/api/v1/tickets/<id>" \
   -d '{"state_id": 4, "root_cause": "<one causal sentence>", "article": {"body": "recovered — <verifying query + numbers>", "type": "note", "internal": true}}'
 ```
@@ -165,7 +170,7 @@ for a PR, or `GET $VIKUNJA_URL/api/v1/tasks/<id> | jq .done` for a task.
 `state == "MERGED"` or `done == true` → close, citing the checked URL/state:
 
 ```bash
-curl -sS -X PUT -H "Authorization: Token token=$ZAMMAD_API_TOKEN" \
+curl -sS -X PUT -H "Authorization: Token $ZAMMAD_API_TOKEN" \
   -H 'Content-Type: application/json' "$ZAMMAD_URL/api/v1/tickets/<id>" \
   -d '{"state_id": 4, "root_cause": "<one causal sentence>", "article": {"body": "resolved — <url> merged/done, verified via <gh pr view | GET task>", "type": "note", "internal": true}}'
 ```
@@ -176,7 +181,7 @@ Do NOT close directly — move to `pending close` (`state_id` 6) with a 7-day
 grace window:
 
 ```bash
-curl -sS -X PUT -H "Authorization: Token token=$ZAMMAD_API_TOKEN" \
+curl -sS -X PUT -H "Authorization: Token $ZAMMAD_API_TOKEN" \
   -H 'Content-Type: application/json' "$ZAMMAD_URL/api/v1/tickets/<id>" \
   -d '{"state_id": 6, "pending_time": "'"$(date -u -d '+7 days' +%Y-%m-%dT%H:%M:%SZ)"'", "article": {"body": "auto-pending-close: ttl of <n> days elapsed with no further occurrence", "type": "note", "internal": true}}'
 ```
@@ -197,7 +202,7 @@ If it taught something reusable, fetch a KB/category id
 (`GET .../api/v1/knowledge_bases`) and publish an answer:
 
 ```bash
-curl -sS -X POST -H "Authorization: Token token=$ZAMMAD_API_TOKEN" \
+curl -sS -X POST -H "Authorization: Token $ZAMMAD_API_TOKEN" \
   -H 'Content-Type: application/json' \
   "$ZAMMAD_URL/api/v1/knowledge_bases/<kb_id>/answers" -d '{
     "category_id": <cat_id>,
@@ -219,11 +224,11 @@ close without a human; you give it up the moment a human engages.
 session; either query below returning `true` means human-touched:
 
 ```bash
-me=$(curl -sS -H "Authorization: Token token=$ZAMMAD_API_TOKEN" "$ZAMMAD_URL/api/v1/users/me" | jq .id)
-curl -sS -H "Authorization: Token token=$ZAMMAD_API_TOKEN" \
+me=$(curl -sS -H "Authorization: Token $ZAMMAD_API_TOKEN" "$ZAMMAD_URL/api/v1/users/me" | jq .id)
+curl -sS -H "Authorization: Token $ZAMMAD_API_TOKEN" \
   "$ZAMMAD_URL/api/v1/ticket_articles/by_ticket/<id>" \
   | jq --argjson me "$me" 'any(.[]; .created_by_id != $me)'   # a human authored an article
-curl -sS -H "Authorization: Token token=$ZAMMAD_API_TOKEN" \
+curl -sS -H "Authorization: Token $ZAMMAD_API_TOKEN" \
   "$ZAMMAD_URL/api/v1/tickets/<id>" \
   | jq --argjson me "$me" '.updated_by_id != $me'             # a human changed the ticket
 ```
@@ -232,7 +237,7 @@ Human-touched → **yield**: remove the tag, never touch state/priority
 again:
 
 ```bash
-curl -sS -X POST -H "Authorization: Token token=$ZAMMAD_API_TOKEN" \
+curl -sS -X POST -H "Authorization: Token $ZAMMAD_API_TOKEN" \
   -H 'Content-Type: application/json' "$ZAMMAD_URL/api/v1/tags/remove" \
   -d '{"object": "Ticket", "o_id": <id>, "item": "auto-managed"}'
 ```
