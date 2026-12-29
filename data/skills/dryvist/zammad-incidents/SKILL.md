@@ -27,9 +27,9 @@ curl -sS -H "Authorization: Token $ZAMMAD_API_TOKEN" \
 ```
 
 Send the header exactly so, by the variable's name. Older text can show a
-header as `***`: never copy that. `401 Can't find User for Token` means the
-text you sent was not the token; read your own command before you call the
-token broken.
+header as `***`: never copy that. `401 Can't find User for Token` means Zammad
+knows no such token: first check that your own command sent the variable, and
+only then report the token as broken.
 
 ---
 
