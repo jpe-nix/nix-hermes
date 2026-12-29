@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.44.1](https://github.com/jpe-nix/nix-hermes/compare/nix-hermes-v0.44.0...nix-hermes-v0.44.1) (2026-12-29)
+
+
+### Bug Fixes
+
+* **deps:** update ai-llm-prompts digest to b3abfbc ([#357](https://github.com/jpe-nix/nix-hermes/issues/357)) ([d8c728f](https://github.com/jpe-nix/nix-hermes/commit/d8c728f540a153b0e0e2f800ea623c82e5555d3b))
+* **deps:** update ai-llm-prompts digest to f7f1790 ([#361](https://github.com/jpe-nix/nix-hermes/issues/361)) ([297d951](https://github.com/jpe-nix/nix-hermes/commit/297d951abcd7991b01a6a5efd0fa0ce39fd2b618))
+* **skills:** send the Zammad token in a header form that stays readable ([#359](https://github.com/jpe-nix/nix-hermes/issues/359)) ([2585fdc](https://github.com/jpe-nix/nix-hermes/commit/2585fdc4376061f609fca33ed6af38b792380fe5))
+
 ## [0.44.0](https://github.com/jpe-nix/nix-hermes/compare/nix-hermes-v0.43.1...nix-hermes-v0.44.0) (2026-12-29)
 
 
