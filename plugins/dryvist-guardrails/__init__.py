@@ -1,4 +1,4 @@
-"""Read-only Home Assistant and GitHub guardrails, scheduling limits, and optional clerk reply cleanup."""
+"""Home Assistant, GitHub and A2A guardrails, scheduling limits, and optional clerk reply cleanup."""
 
 from __future__ import annotations
 
@@ -20,6 +20,11 @@ _SCHEDULING_DELIVERY_TARGETS = frozenset({"origin", "local"})
 # Jobs made in a chat carry this name prefix, so they never share a name with a job declared in code.
 _CHAT_JOB_PREFIX = "chat: "
 _SLACK_ALLOWED_USERS_ENV = "SLACK_ALLOWED_USERS"
+# The scheduled jobs named here may call one A2A peer, the create-only Inbox clerk, and nothing else over A2A.
+# Kanban and delegation hand work to an agent with its own task id, so those jobs may not use them either.
+_A2A_INBOX_JOBS_ENV = "DRYVIST_GUARDRAILS_A2A_INBOX_JOBS"
+_A2A_INBOX_PEER = "vikunja-clerk-inbox"
+_LIMITED_TOOL_PREFIXES = ("a2a_", "kanban_", "delegate_task")
 
 _DIRECT_GITHUB_WRITES = (
     re.compile(r"(?<![\w.-])gh\s+(?:pr|issue)\s+(?:create|comment|merge|close|edit|review)\b", re.IGNORECASE),
@@ -50,6 +55,7 @@ _SCHEDULING_DECLARED_MESSAGE = (
     "That job is set up in code. It can be paused, resumed or run here, not changed or removed."
 )
 _EVALUATION_ERROR_MESSAGE = "Guardrails could not safely check this tool call; it was blocked."
+_A2A_BLOCK_MESSAGE = f"This scheduled job may only call {_A2A_INBOX_PEER}, with a2a_call."
 
 
 def _github_writes_read_only() -> bool:
@@ -140,16 +146,49 @@ def _check_scheduling(args: Mapping[str, Any]) -> dict[str, Any] | None:
     return None
 
 
+# One answer per run, taken at its first tool call, before the run can have changed the job list.
+_inbox_only_runs: dict[str, bool] = {}
+
+
+def _inbox_only_run(task_id: str) -> bool:
+    """True in a run of a listed job. A scheduled run's task id reads cron:<job id>:<run id>."""
+    listed = {job.strip() for job in os.environ.get(_A2A_INBOX_JOBS_ENV, "").split(",")} - {""}
+    if not listed or not str(task_id).startswith("cron:"):
+        return False
+    if task_id not in _inbox_only_runs:
+        try:
+            name = _job_name(task_id.split(":")[1])
+        except Exception:
+            name = None  # An unreadable job list limits the run.
+        _inbox_only_runs.setdefault(task_id, name is None or name in listed)
+    return _inbox_only_runs[task_id]
+
+
+def _calls_only_inbox(args: Mapping[str, Any]) -> bool:
+    """Every argument a2a_call reads its target from must be exactly the Inbox peer's name."""
+    targets = [args[key] for key in ("agent", "agent_name", "name") if args.get(key)]
+    return bool(targets) and all(target == _A2A_INBOX_PEER for target in targets)
+
+
 def _block(message: str) -> dict[str, str]:
     return {"action": "block", "message": message}
 
 
-def _on_pre_tool_call(tool_name: str = "", args: Any = None, **_: Any) -> dict[str, Any] | None:
+def _on_pre_tool_call(
+    tool_name: str = "", args: Any = None, task_id: str = "", **_: Any
+) -> dict[str, Any] | None:
     """Apply the policy of the guarded tools; return None for all other calls."""
-    if not isinstance(tool_name, str) or tool_name not in _GUARDED_TOOLS:
+    # Asked for every tool, so a run's answer is fixed before its first tool runs.
+    inbox_only = _inbox_only_run(task_id)
+    if not isinstance(tool_name, str) or not (tool_name in _GUARDED_TOOLS or tool_name.startswith(_LIMITED_TOOL_PREFIXES)):
         return None
 
     try:
+        if tool_name.startswith(_LIMITED_TOOL_PREFIXES):
+            if not inbox_only or (tool_name == "a2a_call" and _calls_only_inbox(args)):
+                return None
+            return _block(_A2A_BLOCK_MESSAGE)
+
         if tool_name == "ha_call_service":
             if not isinstance(args, Mapping):
                 raise TypeError("Home Assistant arguments must be a mapping")
