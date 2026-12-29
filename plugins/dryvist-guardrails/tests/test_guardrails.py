@@ -243,9 +243,9 @@ class GuardrailTests(unittest.TestCase):
         # A job that cannot be looked up is limited.
         self.assertEqual(self.a2a("a2a_call", full, job=None, task_id="cron:a1b2:r2")["action"], "block")
 
-    def test_a_run_keeps_its_limit_when_its_job_is_renamed(self) -> None:
-        self.assertIsNone(self.a2a("write_file", {}))
-        result = self.a2a("a2a_call", {"agent": "vikunja-clerk"}, job="renamed")
+    def test_a_run_keeps_the_answer_of_its_first_tool_call(self) -> None:
+        self.assertIsNone(self.a2a("todo", {}))
+        result = self.a2a("a2a_call", {"agent": "vikunja-clerk"}, job="another-job")
         self.assertEqual(result["action"], "block")
 
     def test_evaluation_error_blocks_only_guarded_tools(self) -> None:

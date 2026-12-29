@@ -146,7 +146,7 @@ def _check_scheduling(args: Mapping[str, Any]) -> dict[str, Any] | None:
     return None
 
 
-# One answer per run, taken at its first tool call, before the run can have changed the job list.
+# One answer per run, taken at its first tool call, so it holds for the whole run.
 _inbox_only_runs: dict[str, bool] = {}
 
 
@@ -178,7 +178,7 @@ def _on_pre_tool_call(
     tool_name: str = "", args: Any = None, task_id: str = "", **_: Any
 ) -> dict[str, Any] | None:
     """Apply the policy of the guarded tools; return None for all other calls."""
-    # Asked for every tool, so a run's answer is fixed before its first tool runs.
+    # Asked for every tool, so the answer is taken at the run's first one.
     inbox_only = _inbox_only_run(task_id)
     if not isinstance(tool_name, str) or not (tool_name in _GUARDED_TOOLS or tool_name.startswith(_LIMITED_TOOL_PREFIXES)):
         return None
