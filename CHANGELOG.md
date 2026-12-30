@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.44.3](https://github.com/jpe-nix/nix-hermes/compare/nix-hermes-v0.44.2...nix-hermes-v0.44.3) (2026-12-30)
+
+
+### Bug Fixes
+
+* **deps:** update ai-llm-prompts digest to 1a2fd34 ([#366](https://github.com/jpe-nix/nix-hermes/issues/366)) ([8872986](https://github.com/jpe-nix/nix-hermes/commit/88729865ae7a3195b71d132dec89d26372b1622c))
+
 ## [0.44.2](https://github.com/jpe-nix/nix-hermes/compare/nix-hermes-v0.44.1...nix-hermes-v0.44.2) (2026-12-30)
 
 
