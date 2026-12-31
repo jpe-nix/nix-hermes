@@ -80,7 +80,7 @@ class YouTrackTests(unittest.TestCase):
         ):
             result = youtrack.youtrack_page("project: PRJ")
 
-        self.assertEqual(result, {"ok": False, "error": "request-failed"})
+        self.assertEqual(result, {"ok": False, "error": "query-refused", "query": "project: PRJ"})
         urlopen_mock.assert_called_once()
         sleep_mock.assert_not_called()
 

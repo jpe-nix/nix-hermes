@@ -123,7 +123,7 @@ def _request(
             delay = _retry_delay(error, attempt + 1) if retryable else None
             error.close()
             if not retryable:
-                raise _RequestError from None
+                raise _RequestError(error.code) from None
             time.sleep(delay)
         except (OSError, URLError, TimeoutError):
             raise _RequestError from None
@@ -292,7 +292,9 @@ def youtrack_page(query: str, cursor: int = 0) -> dict[str, Any]:
         )
         if not isinstance(issues, list):
             raise _RequestError
-    except _RequestError:
+    except _RequestError as error:
+        if error.args == (400,):
+            return {"ok": False, "error": "query-refused", "query": query}
         return {"ok": False, "error": "request-failed"}
 
     items = [
