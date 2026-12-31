@@ -37,7 +37,7 @@ def _valid(name: str, job: Any) -> bool:
 
 
 def _saved(tool: str, data: dict, args: Any) -> bool:
-    if tool not in SAVES or any(data.get(k) for k in ("no_change", "unchanged", "staged")):
+    if tool not in SAVES or any(data.get(k) for k in ("no_change", "unchanged")):
         return False
     # Memory marks duplicates by operation number in a batch. A mixed batch still saves work.
     operations = args.get("operations") if isinstance(args, dict) else None
@@ -73,7 +73,7 @@ def register(ctx: Any) -> None:
             data = {}
         if not isinstance(data, dict):
             data = {}
-        failed = status != "ok" or data.get("error") or data.get("success") is False or data.get("ok") is False
+        failed = status != "ok" or data.get("error") or data.get("staged") or False in (data.get("success"), data.get("ok"))
         sources = jobs[run.job_name].get("sources")
         source = any(fnmatchcase(tool_name, p) for p in sources) if sources else tool_name not in DISCOVERY
         hits = {"refused": tool_name in SAVES} if failed else {"read": source, "saved": _saved(tool_name, data, args)}

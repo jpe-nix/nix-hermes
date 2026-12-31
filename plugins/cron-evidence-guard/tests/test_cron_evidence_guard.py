@@ -38,6 +38,7 @@ CASES = {
     "read only": ("archive", [READ], "Saved", NO_SAVE),
     "silent read": ("archive", [READ], SILENT, None),
     "silent after refused save": ("archive", [READ, ("memory", {"success": False})], SILENT, NO_SAVE),
+    "silent after staged save": ("archive", [READ, ("memory", {"success": True, "staged": True})], SILENT, NO_SAVE),
     "silent after crash": ("archive", [READ, (*WRITE, "error")], SILENT, NO_SAVE),
     "silent after retry": ("archive", [READ, (*WRITE, "error"), WRITE], SILENT, None),
     "report ignores refused save": ("summary", [READ, (*WRITE, "error")], SILENT, None),
