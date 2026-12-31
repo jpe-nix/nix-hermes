@@ -75,7 +75,7 @@ class Context:
         return self.run
 
 
-@patch.dict("sys.modules", {"cron.scheduler": SimpleNamespace(CRON_FAILURE_MARKER="[CRON_FAILURE]")})
+@patch.dict("sys.modules", {"cron.scheduler_turn_verdict": SimpleNamespace(CRON_FAILURE_MARKER="[CRON_FAILURE]")})
 class CronEvidenceTest(unittest.TestCase):
     def test_replies(self):
         ctx = Context()
@@ -124,7 +124,7 @@ class CronEvidenceTest(unittest.TestCase):
 
     def test_missing_support(self):
         for missing in (patch.object(Context, "current_cron_execution", None),
-                        patch.dict("sys.modules", {"cron.scheduler": SimpleNamespace()})):
+                        patch.dict("sys.modules", {"cron.scheduler_turn_verdict": SimpleNamespace()})):
             with missing, self.assertLogs(guard.logger) as logs:
                 self.assertFalse(Context().hooks)
             self.assertEqual(len(logs.records), 1)

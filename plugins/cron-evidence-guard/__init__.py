@@ -16,7 +16,7 @@ def _supported(ctx: Any) -> bool:
     if not callable(getattr(ctx, "current_cron_execution", None)):
         return False
     try:
-        from cron.scheduler import CRON_FAILURE_MARKER
+        from cron.scheduler_turn_verdict import CRON_FAILURE_MARKER
     except ImportError:
         return False
     return CRON_FAILURE_MARKER == FAILURE
