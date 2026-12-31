@@ -64,6 +64,15 @@ The plugin applies only to profiles where it
 is installed. The deploying Ansible role installs plugins per profile home;
 wiring this plugin into deployments is out of scope here.
 
+The `cron-evidence-guard` plugin checks only jobs named in
+`plugins.entries.cron-evidence-guard.settings.jobs`. With `evidence: save`,
+a work claim needs a change from `write_file`, `patch`, or `memory`.
+`evidence: report` and `[SILENT]` need a successful source call.
+`sources` lists tool names or `fnmatch` patterns and defaults to all tools
+except discovery tools. Set `silent: false` to reject `[SILENT]`. Keep this
+guard and `clerk-envelope-guard` on separate profiles. Hermes uses the first
+rewrite, so a clerk envelope can hide `[CRON_FAILURE]`.
+
 ## Usage
 
 - `nix build .#hermes-bundle` — build the bundle locally.

@@ -15,6 +15,7 @@
       ''
         python3 -m unittest discover -s ${../plugins/dryvist-guardrails}/tests -p 'test_*.py'
         python3 -m unittest discover -s ${../plugins/clerk-envelope-guard}/tests -p 'test_*.py'
+        python3 -m unittest discover -s ${../plugins/cron-evidence-guard}/tests -p 'test_*.py'
         python3 -m unittest discover -s ${../plugins/youtrack-bulk}/tests -p 'test_*.py'
         python3 -m unittest discover -s ${../plugins/youtrack-tools}/tests -p 'test_*.py'
         python3 -m unittest discover -s ${../plugins/curtain-tools}/tests -p 'test_*.py'

@@ -1,0 +1,6 @@
+name: cron-evidence-guard
+version: "0.1.0"
+description: "Marks a scheduled run as failed when its tool results do not support its reply."
+provides_hooks:
+  - post_tool_call
+  - transform_llm_output
