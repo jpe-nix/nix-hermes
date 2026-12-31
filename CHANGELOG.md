@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.44.6](https://github.com/jpe-nix/nix-hermes/compare/nix-hermes-v0.44.5...nix-hermes-v0.44.6) (2026-12-31)
+
+
+### Bug Fixes
+
+* **youtrack-tools:** name a refused search query ([#376](https://github.com/jpe-nix/nix-hermes/issues/376)) ([2505de3](https://github.com/jpe-nix/nix-hermes/commit/2505de384dafb1ece0a2da214d38efb36ba7662c))
+
 ## [0.44.5](https://github.com/jpe-nix/nix-hermes/compare/nix-hermes-v0.44.4...nix-hermes-v0.44.5) (2026-12-31)
 
 
