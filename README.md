@@ -66,7 +66,8 @@ wiring this plugin into deployments is out of scope here.
 
 The `cron-evidence-guard` plugin checks only jobs named in
 `plugins.entries.cron-evidence-guard.settings.jobs`. With `evidence: save`,
-a work claim needs a change from `write_file`, `patch`, or `memory`.
+a work claim needs a change from `write_file`, `patch`, or `memory`. A refused
+save fails a run without any other save, even when the reply is `[SILENT]`.
 `evidence: report` and `[SILENT]` need a successful source call.
 `sources` lists tool names or `fnmatch` patterns and defaults to all tools
 except discovery tools. Set `silent: false` to reject `[SILENT]`. Keep this

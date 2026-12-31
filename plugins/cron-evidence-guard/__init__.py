@@ -9,6 +9,7 @@ from typing import Any
 logger = logging.getLogger(__name__)
 FAILURE = "[CRON_FAILURE]"
 DISCOVERY = {"skill_view", "skills_list", "tool_search", "tool_describe"}
+SAVES = {"write_file", "patch", "memory"}
 MAX_RUNS = 256
 
 
@@ -36,7 +37,7 @@ def _valid(name: str, job: Any) -> bool:
 
 
 def _saved(tool: str, data: dict, args: Any) -> bool:
-    if tool not in {"write_file", "patch", "memory"} or any(data.get(k) for k in ("no_change", "unchanged", "staged")):
+    if tool not in SAVES or any(data.get(k) for k in ("no_change", "unchanged", "staged")):
         return False
     # Memory marks duplicates by operation number in a batch. A mixed batch still saves work.
     operations = args.get("operations") if isinstance(args, dict) else None
@@ -59,12 +60,12 @@ def register(ctx: Any) -> None:
     if not jobs:
         return
 
-    runs: dict[str, tuple[bool, bool]] = {}
+    runs: dict[str, set[str]] = {}
     lock = Lock()
 
     def post_tool_call(tool_name: str, result: Any, status: str, args: Any = None, **_: Any) -> None:
         run = ctx.current_cron_execution()
-        if run is None or run.job_name not in jobs or status != "ok":
+        if run is None or run.job_name not in jobs:
             return
         try:
             data = json.loads(result) if isinstance(result, str) else result
@@ -72,15 +73,14 @@ def register(ctx: Any) -> None:
             data = {}
         if not isinstance(data, dict):
             data = {}
-        if data.get("error") or data.get("success") is False or data.get("ok") is False:
-            return
+        failed = status != "ok" or data.get("error") or data.get("success") is False or data.get("ok") is False
         sources = jobs[run.job_name].get("sources")
         source = any(fnmatchcase(tool_name, p) for p in sources) if sources else tool_name not in DISCOVERY
-        saved = _saved(tool_name, data, args)
-        if source or saved:
+        hits = {"refused": tool_name in SAVES} if failed else {"read": source, "saved": _saved(tool_name, data, args)}
+        found = {kind for kind, hit in hits.items() if hit}
+        if found:
             with lock:
-                read, wrote = runs.pop(run.execution_id, (False, False))
-                runs[run.execution_id] = (read or source, wrote or saved)
+                runs[run.execution_id] = runs.pop(run.execution_id, set()) | found
                 if len(runs) > MAX_RUNS:
                     runs.pop(next(iter(runs)))
 
@@ -89,7 +89,7 @@ def register(ctx: Any) -> None:
         if run is None or run.job_name not in jobs:
             return None
         with lock:
-            read, saved = runs.pop(run.execution_id, (False, False))
+            found = runs.pop(run.execution_id, set())
         job = jobs[run.job_name]
         reply = response_text.strip()
         if reply.startswith(FAILURE):
@@ -100,10 +100,10 @@ def register(ctx: Any) -> None:
         if silent and not job.get("silent", True):
             return f"{FAILURE}\nThis job requires a report."
         if silent or job["evidence"] == "report":
-            if not read:
+            if "read" not in found:
                 return f"{FAILURE}\nNo source call succeeded in this run."
-        elif not saved:
-            return f"{FAILURE}\nThe reply reports work, but nothing was saved in this run."
+        if job["evidence"] == "save" and "saved" not in found and (not silent or "refused" in found):
+            return f"{FAILURE}\nThe run had something to save, but nothing was saved."
         return None
 
     ctx.register_hook("post_tool_call", post_tool_call)

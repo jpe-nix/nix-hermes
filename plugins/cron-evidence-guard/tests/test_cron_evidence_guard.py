@@ -23,7 +23,7 @@ LIST = ("list_items", "no matches")
 BATCH = ("memory", {"success": True, "unchanged_operations": [1]}, "ok")
 SILENT = "[SILENT]"
 FAIL = "[CRON_FAILURE]\n"
-NO_SAVE = FAIL + "The reply reports work, but nothing was saved in this run."
+NO_SAVE = FAIL + "The run had something to save, but nothing was saved."
 NO_READ = FAIL + "No source call succeeded in this run."
 CASES = {
     "save then read": ("archive", [WRITE, READ], "Saved", None),
@@ -37,6 +37,10 @@ CASES = {
     "crash": ("archive", [(*WRITE, "error")], "Saved", NO_SAVE),
     "read only": ("archive", [READ], "Saved", NO_SAVE),
     "silent read": ("archive", [READ], SILENT, None),
+    "silent after refused save": ("archive", [READ, ("memory", {"success": False})], SILENT, NO_SAVE),
+    "silent after crash": ("archive", [READ, (*WRITE, "error")], SILENT, NO_SAVE),
+    "silent after retry": ("archive", [READ, (*WRITE, "error"), WRITE], SILENT, None),
+    "report ignores refused save": ("summary", [READ, (*WRITE, "error")], SILENT, None),
     "silent without read": ("archive", [], SILENT, NO_READ),
     "save outside sources": ("notes", [WRITE], "Saved", None),
     "wrong source": ("notes", [WRITE], SILENT, NO_READ),
