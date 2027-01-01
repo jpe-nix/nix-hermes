@@ -21,6 +21,7 @@
   browser-use,
   claude-code-plugins,
   jpe-ai-voice,
+  mattpocock-skills,
   # Which persona this bundle carries. The value is BOTH the catalog fragment
   # basename (auto-ai-agent/<agent>.md) and the derivation name prefix, so a
   # bundle can never be named for one agent and filled with another's persona.
@@ -62,7 +63,12 @@ let
   # input must be added here and to the function arguments, so an entry can
   # never name an input this derivation does not actually receive.
   sharedSkillInputs = {
-    inherit browser-use claude-code-plugins jpe-ai-voice;
+    inherit
+      browser-use
+      claude-code-plugins
+      jpe-ai-voice
+      mattpocock-skills
+      ;
   };
 
   allowlist = lib.filter (entry: !(builtins.elem entry.target excludeSkills)) (

@@ -59,6 +59,13 @@
       flake = false;
     };
 
+    # Public engineering skills (MIT). The bundle takes only the reviewed
+    # to-tickets skill, byte-for-byte, through data/shared-skills-allowlist.nix.
+    mattpocock-skills = {
+      url = "github:mattpocock/skills?ref=v1.3.2";
+      flake = false;
+    };
+
     # Voice-learning skill source. The bundle takes only the voice-learn skill
     # through data/shared-skills-allowlist.nix.
     jpe-ai-voice = {
@@ -110,6 +117,7 @@
                   browser-use
                   claude-code-plugins
                   jpe-ai-voice
+                  mattpocock-skills
                   ;
               }
               // extra

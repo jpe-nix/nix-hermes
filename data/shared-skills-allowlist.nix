@@ -132,6 +132,12 @@
 #     by reading this skill.
 #   - It embeds no host, credential, or model name, so it cannot drift or
 #     leak topology on its own.
+#
+# to-tickets was reviewed separately, at v1.3.2. It is instructional only: how
+# to cut one large task into small ones with blocking links. It carries no
+# script, credential, host or model name and sends nothing anywhere itself. It
+# asks a person to approve the breakdown; the scheduled job that attaches it
+# states the written rules that take that place.
 # ---------------------------------------------------------------------------
 [
   {
@@ -183,5 +189,11 @@
     input = "browser-use";
     skill = "skills/browser-use";
     target = "browser-use";
+  }
+  {
+    # Delivered under its author's name, like the Browser Use skill.
+    input = "mattpocock-skills";
+    skill = "skills/engineering/to-tickets";
+    target = "mattpocock/to-tickets";
   }
 ]
