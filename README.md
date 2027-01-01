@@ -48,7 +48,7 @@ value becomes the reply on the A2A and gateway path in the pinned upstream
 A valid envelope in the whole reply or a single fenced `json` block is left
 untransformed; otherwise, a valid envelope on the last non-empty line is
 salvaged. Invalid replies become an
-`agent_stopped` error envelope.
+`agent_stopped` error envelope, and one that starts as JSON says where it breaks.
 
 It also records the tool calls of each turn (`pre_llm_call`, `post_tool_call`)
 and checks an `ok` reply against them. The reply becomes an `unbacked_reply`

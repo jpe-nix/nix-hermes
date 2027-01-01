@@ -185,6 +185,20 @@ def _parse_envelope(candidate: str) -> dict[str, Any] | None:
     return envelope if _valid_envelope(envelope) else None
 
 
+def _why_invalid(candidate: str) -> str:
+    """Say where a reply that starts as JSON breaks; prose gets no reason."""
+    if not candidate.startswith("{"):
+        return ""
+    try:
+        json.loads(candidate, parse_constant=_reject_json_constant)
+    except json.JSONDecodeError as exc:
+        near = candidate[max(0, exc.pos - 40):exc.pos + 20]
+        return f" [{exc.msg} at character {exc.pos} of {len(candidate)}, near {near!r}]"
+    except ValueError as exc:
+        return f" [{exc}]"
+    return " [valid JSON, but its keys or types are not those of the envelope]"
+
+
 def _error_reply(code: str, outcome: str, message: str) -> str:
     return json.dumps(
         {
@@ -223,7 +237,7 @@ def _on_transform_llm_output(
         envelope = _parse_envelope(last_non_empty_line)
         salvaged = last_non_empty_line
     if envelope is None:
-        message = _NEWLINES.sub(" ", original_text)[:200]
+        message = _NEWLINES.sub(" ", original_text)[:200] + _why_invalid(candidate)
         return _error_reply("agent_stopped", "agent stopped before giving a valid reply", message)
 
     turn = _turn(session_id, turn_id)
