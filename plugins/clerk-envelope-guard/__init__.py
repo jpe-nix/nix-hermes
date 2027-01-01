@@ -154,7 +154,7 @@ def _unbacked(envelope: dict[str, Any], turn: _Turn) -> str | None:
 
 
 def _reject_json_constant(value: str) -> None:
-    raise ValueError(f"Invalid JSON constant: {value}")
+    raise ValueError("Invalid JSON constant")
 
 
 def _valid_envelope(value: Any) -> bool:
@@ -178,7 +178,7 @@ def _valid_envelope(value: Any) -> bool:
 
 
 def _parse_envelope(candidate: str) -> tuple[dict[str, Any] | None, str]:
-    """Return the envelope, or None and where the text breaks, without quoting the text."""
+    """Return the envelope, or None and why the text is none, without quoting the text."""
     try:
         envelope = json.loads(candidate, parse_constant=_reject_json_constant)
     except json.JSONDecodeError as exc:
