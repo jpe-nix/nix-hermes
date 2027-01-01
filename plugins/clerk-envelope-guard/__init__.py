@@ -154,7 +154,7 @@ def _unbacked(envelope: dict[str, Any], turn: _Turn) -> str | None:
 
 
 def _reject_json_constant(value: str) -> None:
-    raise ValueError(f"Invalid JSON constant: {value}")
+    raise ValueError("Invalid JSON constant")
 
 
 def _valid_envelope(value: Any) -> bool:
@@ -177,12 +177,17 @@ def _valid_envelope(value: Any) -> bool:
     )
 
 
-def _parse_envelope(candidate: str) -> dict[str, Any] | None:
+def _parse_envelope(candidate: str) -> tuple[dict[str, Any] | None, str]:
+    """Return the envelope, or None and why the text is none, without quoting the text."""
     try:
         envelope = json.loads(candidate, parse_constant=_reject_json_constant)
-    except (json.JSONDecodeError, ValueError):
-        return None
-    return envelope if _valid_envelope(envelope) else None
+    except json.JSONDecodeError as exc:
+        return None, f"{exc.msg} at character {exc.pos} of {len(candidate)}"
+    except ValueError as exc:
+        return None, str(exc)
+    if _valid_envelope(envelope):
+        return envelope, ""
+    return None, "valid JSON, but its keys or types are not those of the envelope"
 
 
 def _error_reply(code: str, outcome: str, message: str) -> str:
@@ -217,13 +222,15 @@ def _on_transform_llm_output(
         (line.strip() for line in reversed(original_text.splitlines()) if line.strip()),
         "",
     )
-    envelope = _parse_envelope(candidate)
+    envelope, fault = _parse_envelope(candidate)
     salvaged = None
     if envelope is None:
-        envelope = _parse_envelope(last_non_empty_line)
+        envelope = _parse_envelope(last_non_empty_line)[0]
         salvaged = last_non_empty_line
     if envelope is None:
         message = _NEWLINES.sub(" ", original_text)[:200]
+        if candidate.startswith("{"):
+            message += f" [{fault}]"
         return _error_reply("agent_stopped", "agent stopped before giving a valid reply", message)
 
     turn = _turn(session_id, turn_id)

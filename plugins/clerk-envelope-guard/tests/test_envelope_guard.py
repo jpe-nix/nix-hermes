@@ -111,6 +111,24 @@ class ClerkEnvelopeGuardTests(unittest.TestCase):
             ),
         )
 
+    def test_broken_json_reply_says_where_it_breaks(self) -> None:
+        valid = json.dumps(_VALID_ENVELOPE)
+        for response, reason in (
+            (valid[:-1], f"Expecting ',' delimiter at character {len(valid) - 1} of {len(valid) - 1}"),
+            (valid.replace("read completed", "read\ncompleted"), "Invalid control character"),
+            (valid[:-1] + ', "x": NaN}', "[Invalid JSON constant]"),
+            (valid.replace('"ids"', '"id"'), "its keys or types are not those of the envelope"),
+        ):
+            with self.subTest(reason=reason):
+                reply = json.loads(clerk_envelope_guard._on_transform_llm_output(response))
+                self.assertIn(reason, reply["error"]["message"])
+
+    def test_the_place_of_a_break_quotes_no_text_of_the_reply(self) -> None:
+        envelope = {**_VALID_ENVELOPE, "outcome": "x" * 300 + "withheld<break>"}
+        response = json.dumps(envelope).replace("<break>", "\n")
+        reply = json.loads(clerk_envelope_guard._on_transform_llm_output(response))
+        self.assertNotIn("withheld", reply["error"]["message"])
+
     def test_json_missing_a_required_key_becomes_agent_stopped(self) -> None:
         envelope = dict(_VALID_ENVELOPE)
         del envelope["readback"]
