@@ -238,6 +238,23 @@
         "type": "github"
       }
     },
+    "mattpocock-skills": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1793269649,
+        "narHash": "sha256-ej0ATi0BWaAx+83dBwgCQxr9J2L2qEwKhUIeIRJ03Go=",
+        "owner": "mattpocock",
+        "repo": "skills",
+        "rev": "d1478fcb140db0b93c0c8df17bcfd311844749d0",
+        "type": "github"
+      },
+      "original": {
+        "owner": "mattpocock",
+        "ref": "v1.3.2",
+        "repo": "skills",
+        "type": "github"
+      }
+    },
     "nix-darwin": {
       "inputs": {
         "nixpkgs": [
@@ -340,6 +357,7 @@
         "dryvist-github": "dryvist-github",
         "flake-parts": "flake-parts",
         "jpe-ai-voice": "jpe-ai-voice",
+        "mattpocock-skills": "mattpocock-skills",
         "nixpkgs": [
           "pins",
           "nixpkgs-unstable"
