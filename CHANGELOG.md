@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.45.1](https://github.com/jpe-nix/nix-hermes/compare/nix-hermes-v0.45.0...nix-hermes-v0.45.1) (2027-01-01)
+
+
+### Bug Fixes
+
+* **clerk-envelope-guard:** say where a broken JSON reply breaks ([#387](https://github.com/jpe-nix/nix-hermes/issues/387)) ([9b406ec](https://github.com/jpe-nix/nix-hermes/commit/9b406ecad8d2799cbc4596e29ccc0225dd0f4154))
+
 ## [0.45.0](https://github.com/jpe-nix/nix-hermes/compare/nix-hermes-v0.44.7...nix-hermes-v0.45.0) (2027-01-01)
 
 
