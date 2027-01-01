@@ -122,6 +122,11 @@ class ClerkEnvelopeGuardTests(unittest.TestCase):
                 reply = json.loads(clerk_envelope_guard._on_transform_llm_output(response))
                 self.assertIn(reason, reply["error"]["message"])
 
+    def test_the_place_of_a_break_quotes_no_text_of_the_reply(self) -> None:
+        response = json.dumps({**_VALID_ENVELOPE, "outcome": "x" * 300 + "withheld<break>"}).replace("<break>", "\n")
+        reply = json.loads(clerk_envelope_guard._on_transform_llm_output(response))
+        self.assertNotIn("withheld", reply["error"]["message"])
+
     def test_json_missing_a_required_key_becomes_agent_stopped(self) -> None:
         envelope = dict(_VALID_ENVELOPE)
         del envelope["readback"]
