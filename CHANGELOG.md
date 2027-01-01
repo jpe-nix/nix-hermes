@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.45.0](https://github.com/jpe-nix/nix-hermes/compare/nix-hermes-v0.44.7...nix-hermes-v0.45.0) (2027-01-01)
+
+
+### Features
+
+* deliver the public to-tickets skill in the Hermes bundles ([#384](https://github.com/jpe-nix/nix-hermes/issues/384)) ([1ec00a9](https://github.com/jpe-nix/nix-hermes/commit/1ec00a9d10d2d76b30f7d5750159c9cf3c1f07e0))
+
 ## [0.44.7](https://github.com/jpe-nix/nix-hermes/compare/nix-hermes-v0.44.6...nix-hermes-v0.44.7) (2026-12-31)
 
 
