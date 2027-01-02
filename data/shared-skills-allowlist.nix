@@ -133,21 +133,21 @@
 # Our own rules win where an example differs:
 #
 #   - github-actions-hardening (github/awesome-copilot a76e5d4, MIT): reviews
-#     workflow files and reports.
+#     and writes workflows; their write tokens and OIDC rights act when they run.
 #   - terraform-style-guide (hashicorp/agent-skills 5e30fa5, MPL-2.0): the
-#     maker's style rules; OpenTofu takes the same subcommands. One example in
-#     SECURITY.md allows every Vault role; name the roles instead.
+#     maker's style rules; `fmt -recursive` rewrites the whole tree. SECURITY.md
+#     has an example that allows every Vault role; name the roles instead.
 #     terraform-test is left out, because its tests create real resources.
 #   - nix-workflow (olafkfreund/nix-skills f5c8e8b, MIT): asks before changes to
-#     Nix settings or the system. `nix develop` runs a project's shell hook and
-#     `nix run` a package's program, so use them only on trusted sources. It
-#     searches public issues for an error text; take private names out first.
+#     Nix settings or the system. `nix build`, `develop` and `run` run a
+#     project's code, so use them only on trusted sources. It searches public
+#     issues for an error text; take private names out first.
 #   - promql (grafana/skills dabe5c7, Apache-2.0): query patterns. Its examples
 #     can change a panel, load recording rules that run and store data from then
 #     on, drop a label at scrape time and take a token on the curl command line.
 #   - field-extraction-and-cim-mapping (splunk/splunk-agent-skills 0b73ff9,
-#     Apache-2.0): drafts search-time configuration; it deploys nothing. The
-#     Splunk bundle already vendors it at the same path, so it excludes this one.
+#     Apache-2.0): drafts search-time configuration from public web docs; it
+#     deploys nothing. The Splunk bundle vendors it too, so it excludes this one.
 # ---------------------------------------------------------------------------
 [
   {
