@@ -38,12 +38,12 @@
 # ---------------------------------------------------------------------------
 # Review record
 #
-# local-subagents and fast-subagent hold no credential: the router endpoint and
-# bearer arrive only from the environment, read at call time. Every call has a
-# timeout, no refusal authorizes a silent fallback or a provider key, and they
-# name no model id or host. fast-subagent's helper script sends one bounded
-# request, waits once on Retry-After, exits non-zero on every refusal, and
-# writes only two temporary files that it removes.
+# local-subagents and fast-subagent hold no provider key. The router endpoint and
+# bearer come from the environment at call time, and the helper script passes the
+# bearer on curl's command line. Every call has a timeout, no refusal authorizes
+# a provider key, and they name no model id or host; the router may answer from
+# its own fallback. The helper waits once on Retry-After, exits non-zero on every
+# refusal and removes its temporary files; only --save-chain keeps a prompt.
 #
 # The two Dryvist marketplace entries described below were reviewed for an
 # unattended agent holding standing credentials.
@@ -128,18 +128,21 @@
 # states the written rules that take that place.
 #
 # The five skills for the areas of the coding loop were each read whole on
-# 2027-01-02. They are instructions only: no script, no login, no download.
+# 2027-01-02. They are text without a script, and they do nothing by themselves.
+# Our own rules win where an example differs:
 #
 #   - github-actions-hardening (github/awesome-copilot a76e5d4, MIT): reviews
-#     workflow files and reports; it changes nothing itself.
+#     workflow files and reports.
 #   - terraform-style-guide (hashicorp/agent-skills 5e30fa5, MPL-2.0): the
-#     maker's style rules. Its commands say `terraform`; OpenTofu takes the same
-#     subcommands. terraform-test from the same repository is left out, because
-#     its tests create real resources.
-#   - nix-workflow (olafkfreund/nix-skills f5c8e8b, MIT): forbids changes to the
-#     Nix settings, garbage collection and system switches without approval.
+#     maker's style rules; OpenTofu takes the same subcommands. One example in
+#     SECURITY.md allows every Vault role; name the roles instead.
+#     terraform-test is left out, because its tests create real resources.
+#   - nix-workflow (olafkfreund/nix-skills f5c8e8b, MIT): asks before changes to
+#     Nix settings or the system. It fetches tools with `nix shell` and searches
+#     public issues for an error text; take private names out of it first.
 #   - promql (grafana/skills dabe5c7, Apache-2.0): query patterns. Its examples
-#     can take a token on the curl command line, which our rules forbid.
+#     can change a panel, drop a label at scrape time and take a token on the
+#     curl command line.
 #   - field-extraction-and-cim-mapping (splunk/splunk-agent-skills 0b73ff9,
 #     Apache-2.0): drafts search-time configuration; it deploys nothing. The
 #     Splunk bundle already vendors it at the same path, so it excludes this one.
