@@ -133,7 +133,7 @@
 # Our own rules win where an example differs:
 #
 #   - github-actions-hardening (github/awesome-copilot a76e5d4, MIT): reviews
-#     and writes workflows; their write tokens and OIDC rights act when they run.
+#     and writes workflows; any token or OIDC right one asks for acts on a run.
 #   - terraform-style-guide (hashicorp/agent-skills 5e30fa5, MPL-2.0): the
 #     maker's style rules; `fmt -recursive` rewrites the whole tree. SECURITY.md
 #     has an example that allows every Vault role; name the roles instead.
