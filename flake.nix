@@ -66,6 +66,25 @@
       flake = false;
     };
 
+    # Public skills for the areas of the coding loop. The bundle takes only the
+    # reviewed ones, byte-for-byte, through data/shared-skills-allowlist.nix.
+    awesome-copilot = {
+      url = "github:github/awesome-copilot";
+      flake = false;
+    };
+    grafana-skills = {
+      url = "github:grafana/skills";
+      flake = false;
+    };
+    hashicorp-agent-skills = {
+      url = "github:hashicorp/agent-skills";
+      flake = false;
+    };
+    olafkfreund-nix-skills = {
+      url = "github:olafkfreund/nix-skills";
+      flake = false;
+    };
+
     # Voice-learning skill source. The bundle takes only the voice-learn skill
     # through data/shared-skills-allowlist.nix.
     jpe-ai-voice = {
@@ -114,10 +133,15 @@
                 inherit pkgs agent excludeSkills;
                 inherit (inputs)
                   ai-llm-prompts
+                  awesome-copilot
                   browser-use
                   claude-code-plugins
+                  grafana-skills
+                  hashicorp-agent-skills
                   jpe-ai-voice
                   mattpocock-skills
+                  olafkfreund-nix-skills
+                  splunk-agent-skills
                   ;
               }
               // extra
@@ -146,7 +170,7 @@
           # skills vendored under skills/splunk/ and a specialty addendum
           # appended to its SOUL.md. The persona stays Hermes' — the addendum
           # is this output's only SOUL difference.
-          splunkSpecialistBundle = mkBundle "hermes" [ ] {
+          splunkSpecialistBundle = mkBundle "hermes" [ "splunk/field-extraction-and-cim-mapping" ] {
             vendorSkillTrees = {
               splunk = inputs.splunk-agent-skills;
             };

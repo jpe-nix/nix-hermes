@@ -18,10 +18,15 @@
 {
   pkgs,
   ai-llm-prompts,
+  awesome-copilot,
   browser-use,
   claude-code-plugins,
+  grafana-skills,
+  hashicorp-agent-skills,
   jpe-ai-voice,
   mattpocock-skills,
+  olafkfreund-nix-skills,
+  splunk-agent-skills,
   # Which persona this bundle carries. The value is BOTH the catalog fragment
   # basename (auto-ai-agent/<agent>.md) and the derivation name prefix, so a
   # bundle can never be named for one agent and filled with another's persona.
@@ -64,10 +69,15 @@ let
   # never name an input this derivation does not actually receive.
   sharedSkillInputs = {
     inherit
+      awesome-copilot
       browser-use
       claude-code-plugins
+      grafana-skills
+      hashicorp-agent-skills
       jpe-ai-voice
       mattpocock-skills
+      olafkfreund-nix-skills
+      splunk-agent-skills
       ;
   };
 
