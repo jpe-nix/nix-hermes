@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.46.0](https://github.com/jpe-nix/nix-hermes/compare/nix-hermes-v0.45.2...nix-hermes-v0.46.0) (2027-01-02)
+
+
+### Features
+
+* **skills:** deliver the reviewed public skills of five areas ([#392](https://github.com/jpe-nix/nix-hermes/issues/392)) ([9f04ee0](https://github.com/jpe-nix/nix-hermes/commit/9f04ee0da41f01c6f7a683c7b3f0d05c6f3f3ebb))
+
+
+### Bug Fixes
+
+* **deps:** update ai-llm-prompts digest to 37fc3ce ([#394](https://github.com/jpe-nix/nix-hermes/issues/394)) ([8c07526](https://github.com/jpe-nix/nix-hermes/commit/8c07526edbba0e433c9877cf7c9ed77fa64a6ebf))
+* **deps:** update ai-llm-prompts digest to 7e3d25d ([#393](https://github.com/jpe-nix/nix-hermes/issues/393)) ([b7a9baa](https://github.com/jpe-nix/nix-hermes/commit/b7a9baa82ac03101e6cdf709a99d965fadea968f))
+* **deps:** update ai-llm-prompts digest to f4d0416 ([#382](https://github.com/jpe-nix/nix-hermes/issues/382)) ([4f95890](https://github.com/jpe-nix/nix-hermes/commit/4f95890a4d4013ebe27cf18ba0b9daa95963f282))
+
 ## [0.45.2](https://github.com/jpe-nix/nix-hermes/compare/nix-hermes-v0.45.1...nix-hermes-v0.45.2) (2027-01-02)
 
 
