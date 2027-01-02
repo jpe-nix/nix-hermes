@@ -8,20 +8,36 @@
         ]
       },
       "locked": {
-        "lastModified": 1798730771,
-        "narHash": "sha256-0VR0IoNN417w/WgmGJsHBlbm+CbF8lRVLs15CyyCF3Q=",
+        "lastModified": 1798868716,
+        "narHash": "sha256-GGDh3nJRydXiWM0DGVLfUNE8q8Pj82QlRtf1WUuhpS4=",
         "ref": "v1",
-        "rev": "273948f953697034a1d5983aa70b52cd823737dc",
+        "rev": "37fc3ceb1a1762672dc5c2c268dfea7c36ac15ed",
         "shallow": true,
         "type": "git",
         "url": "https://github.com/jpe-ai-agents/ai-llm-prompts"
       },
       "original": {
         "ref": "v1",
-        "rev": "273948f953697034a1d5983aa70b52cd823737dc",
+        "rev": "37fc3ceb1a1762672dc5c2c268dfea7c36ac15ed",
         "shallow": true,
         "type": "git",
         "url": "https://github.com/jpe-ai-agents/ai-llm-prompts"
+      }
+    },
+    "awesome-copilot": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1798685708,
+        "narHash": "sha256-nF3D5yWS+gZEtmAEKyCBfHIWDCuHz/VB3AknVjbLdOI=",
+        "owner": "github",
+        "repo": "awesome-copilot",
+        "rev": "a76e5d427864407dd014a49602153da65083da3e",
+        "type": "github"
+      },
+      "original": {
+        "owner": "github",
+        "repo": "awesome-copilot",
+        "type": "github"
       }
     },
     "browser-use": {
@@ -178,6 +194,38 @@
         "type": "github"
       }
     },
+    "grafana-skills": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1798121492,
+        "narHash": "sha256-lcPR3J2Fjetp/s+i1nCnDxeDNt+J+fmSCiOjGQZf9q4=",
+        "owner": "grafana",
+        "repo": "skills",
+        "rev": "dabe5c7b560e7db1067efd0e9a62be3204cd18e8",
+        "type": "github"
+      },
+      "original": {
+        "owner": "grafana",
+        "repo": "skills",
+        "type": "github"
+      }
+    },
+    "hashicorp-agent-skills": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1793755596,
+        "narHash": "sha256-xypoVCxhxgQdoUcy7HyD27r80JZsMqJOfrKhDizT+/k=",
+        "owner": "hashicorp",
+        "repo": "agent-skills",
+        "rev": "5e30fa5c867ba6777c37e4206babfd08049c396f",
+        "type": "github"
+      },
+      "original": {
+        "owner": "hashicorp",
+        "repo": "agent-skills",
+        "type": "github"
+      }
+    },
     "home-manager": {
       "inputs": {
         "nixpkgs": [
@@ -325,6 +373,22 @@
         "type": "github"
       }
     },
+    "olafkfreund-nix-skills": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1790233682,
+        "narHash": "sha256-kpfzu06HYAMP/pmu3CRPQb+skIjZGByxvaUy7F08axw=",
+        "owner": "olafkfreund",
+        "repo": "nix-skills",
+        "rev": "f5c8e8b3b3255e323e5b84192d0b6ed2e79ef4f4",
+        "type": "github"
+      },
+      "original": {
+        "owner": "olafkfreund",
+        "repo": "nix-skills",
+        "type": "github"
+      }
+    },
     "pins": {
       "inputs": {
         "home-manager": "home-manager",
@@ -352,16 +416,20 @@
     "root": {
       "inputs": {
         "ai-llm-prompts": "ai-llm-prompts",
+        "awesome-copilot": "awesome-copilot",
         "browser-use": "browser-use",
         "claude-code-plugins": "claude-code-plugins_2",
         "dryvist-github": "dryvist-github",
         "flake-parts": "flake-parts",
+        "grafana-skills": "grafana-skills",
+        "hashicorp-agent-skills": "hashicorp-agent-skills",
         "jpe-ai-voice": "jpe-ai-voice",
         "mattpocock-skills": "mattpocock-skills",
         "nixpkgs": [
           "pins",
           "nixpkgs-unstable"
         ],
+        "olafkfreund-nix-skills": "olafkfreund-nix-skills",
         "pins": "pins",
         "splunk-agent-skills": "splunk-agent-skills"
       }

@@ -30,7 +30,7 @@
     # input-addressed, so a relock moves hermes-bundle's path even when every
     # shipped byte is the same — a path change proves nothing on its own.
     ai-llm-prompts = {
-      url = "git+https://github.com/jpe-ai-agents/ai-llm-prompts?ref=v1&rev=273948f953697034a1d5983aa70b52cd823737dc&shallow=1";
+      url = "git+https://github.com/jpe-ai-agents/ai-llm-prompts?ref=v1&rev=37fc3ceb1a1762672dc5c2c268dfea7c36ac15ed&shallow=1";
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
@@ -63,6 +63,25 @@
     # to-tickets skill, byte-for-byte, through data/shared-skills-allowlist.nix.
     mattpocock-skills = {
       url = "github:mattpocock/skills?ref=v1.3.2";
+      flake = false;
+    };
+
+    # Public skills for the areas of the coding loop. The bundle takes only the
+    # reviewed ones, byte-for-byte, through data/shared-skills-allowlist.nix.
+    awesome-copilot = {
+      url = "github:github/awesome-copilot";
+      flake = false;
+    };
+    grafana-skills = {
+      url = "github:grafana/skills";
+      flake = false;
+    };
+    hashicorp-agent-skills = {
+      url = "github:hashicorp/agent-skills";
+      flake = false;
+    };
+    olafkfreund-nix-skills = {
+      url = "github:olafkfreund/nix-skills";
       flake = false;
     };
 
@@ -114,10 +133,15 @@
                 inherit pkgs agent excludeSkills;
                 inherit (inputs)
                   ai-llm-prompts
+                  awesome-copilot
                   browser-use
                   claude-code-plugins
+                  grafana-skills
+                  hashicorp-agent-skills
                   jpe-ai-voice
                   mattpocock-skills
+                  olafkfreund-nix-skills
+                  splunk-agent-skills
                   ;
               }
               // extra
@@ -146,7 +170,7 @@
           # skills vendored under skills/splunk/ and a specialty addendum
           # appended to its SOUL.md. The persona stays Hermes' — the addendum
           # is this output's only SOUL difference.
-          splunkSpecialistBundle = mkBundle "hermes" [ ] {
+          splunkSpecialistBundle = mkBundle "hermes" [ "splunk/field-extraction-and-cim-mapping" ] {
             vendorSkillTrees = {
               splunk = inputs.splunk-agent-skills;
             };

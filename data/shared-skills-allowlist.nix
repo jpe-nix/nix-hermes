@@ -38,24 +38,13 @@
 # ---------------------------------------------------------------------------
 # Review record
 #
-# AMENDMENT (2026-09-18): local-subagents and fast-subagent are now active
-# entries. local-subagents is delegate-to-router's replacement upstream
-# (commit 4936fea) and was reviewed for this allowlist against the same
-# criteria as the original pair: it holds no credential and says so; the
-# router endpoint and bearer arrive only from the environment, read at call
-# time and never exported; every call carries a timeout; no refusal (DNS,
-# 401/403, 429, unknown model, context overflow) authorizes a silent fallback
-# or a provider key; it names no model id and no host, choosing from the
-# router's own /model/info, so it cannot drift with the served inventory.
-# Its §8 describes the single-slot fast tier this agent's own fallback rung
-# shares, with the one rule that matters unattended: a 429 there means busy,
-# wait once or move on, never loop. fast-subagent is the one-command helper
-# for that tier (scripts/fast-subagent.sh: bash, curl, jq): same environment
-# discovery, one bounded request, one Retry-After wait, exits non-zero on
-# every refusal, and prints which rung answered. Reviewed line by line —
-# it writes nothing to disk but two mktemp files it removes, and the bearer
-# reaches only curl's argv. The review below for the ORIGINAL pair is left
-# intact as history.
+# local-subagents and fast-subagent hold no provider key. The router endpoint and
+# bearer come from the environment at call time, and the helper script passes the
+# bearer on curl's command line. Every call has a timeout, no refusal authorizes
+# a provider key, and they name no model id or host; the router may answer from
+# its own fallback. The helper waits once on Retry-After, exits non-zero on every
+# refusal and keeps no prompt, except with --save-chain, where a failed save can
+# also leave its temporary file.
 #
 # The two Dryvist marketplace entries described below were reviewed for an
 # unattended agent holding standing credentials.
@@ -138,6 +127,27 @@
 # script, credential, host or model name and sends nothing anywhere itself. It
 # asks a person to approve the breakdown; the scheduled job that attaches it
 # states the written rules that take that place.
+#
+# The five skills for the areas of the coding loop were each read whole on
+# 2027-01-02. They are text without a script, and they do nothing by themselves.
+# Our own rules win where an example differs:
+#
+#   - github-actions-hardening (github/awesome-copilot a76e5d4, MIT): reviews
+#     and writes workflows; any token or OIDC right one asks for acts on a run.
+#   - terraform-style-guide (hashicorp/agent-skills 5e30fa5, MPL-2.0): the
+#     maker's style rules; `fmt -recursive` rewrites the whole tree. SECURITY.md
+#     has an example that allows every Vault role; name the roles instead.
+#     terraform-test is left out, because its tests create real resources.
+#   - nix-workflow (olafkfreund/nix-skills f5c8e8b, MIT): asks before changes to
+#     Nix settings or the system. `nix build`, `develop` and `run` run a
+#     project's code, so use them only on trusted sources. It searches public
+#     issues for an error text; take private names out first.
+#   - promql (grafana/skills dabe5c7, Apache-2.0): query patterns. Its examples
+#     can change a panel, load recording rules that run and store data from then
+#     on, drop a label at scrape time and take a token on the curl command line.
+#   - field-extraction-and-cim-mapping (splunk/splunk-agent-skills 0b73ff9,
+#     Apache-2.0): drafts search-time configuration from public web docs; it
+#     deploys nothing. The Splunk bundle vendors it too, so it excludes this one.
 # ---------------------------------------------------------------------------
 [
   {
@@ -195,5 +205,30 @@
     input = "mattpocock-skills";
     skill = "skills/engineering/to-tickets";
     target = "mattpocock/to-tickets";
+  }
+  {
+    input = "awesome-copilot";
+    skill = "skills/github-actions-hardening";
+    target = "github/github-actions-hardening";
+  }
+  {
+    input = "hashicorp-agent-skills";
+    skill = "plugins/terraform/skills/terraform-style-guide";
+    target = "hashicorp/terraform-style-guide";
+  }
+  {
+    input = "olafkfreund-nix-skills";
+    skill = "skills/nix-workflow";
+    target = "olafkfreund/nix-workflow";
+  }
+  {
+    input = "grafana-skills";
+    skill = "skills/grafana-core/promql";
+    target = "grafana/promql";
+  }
+  {
+    input = "splunk-agent-skills";
+    skill = "skills/field-extraction-and-cim-mapping";
+    target = "splunk/field-extraction-and-cim-mapping";
   }
 ]
