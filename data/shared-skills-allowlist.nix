@@ -43,7 +43,8 @@
 # bearer on curl's command line. Every call has a timeout, no refusal authorizes
 # a provider key, and they name no model id or host; the router may answer from
 # its own fallback. The helper waits once on Retry-After, exits non-zero on every
-# refusal and removes its temporary files; only --save-chain keeps a prompt.
+# refusal and keeps no prompt, except with --save-chain, where a failed save can
+# also leave its temporary file.
 #
 # The two Dryvist marketplace entries described below were reviewed for an
 # unattended agent holding standing credentials.
@@ -138,11 +139,12 @@
 #     SECURITY.md allows every Vault role; name the roles instead.
 #     terraform-test is left out, because its tests create real resources.
 #   - nix-workflow (olafkfreund/nix-skills f5c8e8b, MIT): asks before changes to
-#     Nix settings or the system. It fetches tools with `nix shell` and searches
-#     public issues for an error text; take private names out of it first.
+#     Nix settings or the system. `nix develop` runs a project's shell hook and
+#     `nix run` a package's program, so use them only on trusted sources. It
+#     searches public issues for an error text; take private names out first.
 #   - promql (grafana/skills dabe5c7, Apache-2.0): query patterns. Its examples
-#     can change a panel, drop a label at scrape time and take a token on the
-#     curl command line.
+#     can change a panel, load recording rules that run and store data from then
+#     on, drop a label at scrape time and take a token on the curl command line.
 #   - field-extraction-and-cim-mapping (splunk/splunk-agent-skills 0b73ff9,
 #     Apache-2.0): drafts search-time configuration; it deploys nothing. The
 #     Splunk bundle already vendors it at the same path, so it excludes this one.
