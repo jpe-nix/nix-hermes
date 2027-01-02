@@ -38,24 +38,12 @@
 # ---------------------------------------------------------------------------
 # Review record
 #
-# AMENDMENT (2026-09-18): local-subagents and fast-subagent are now active
-# entries. local-subagents is delegate-to-router's replacement upstream
-# (commit 4936fea) and was reviewed for this allowlist against the same
-# criteria as the original pair: it holds no credential and says so; the
-# router endpoint and bearer arrive only from the environment, read at call
-# time and never exported; every call carries a timeout; no refusal (DNS,
-# 401/403, 429, unknown model, context overflow) authorizes a silent fallback
-# or a provider key; it names no model id and no host, choosing from the
-# router's own /model/info, so it cannot drift with the served inventory.
-# Its §8 describes the single-slot fast tier this agent's own fallback rung
-# shares, with the one rule that matters unattended: a 429 there means busy,
-# wait once or move on, never loop. fast-subagent is the one-command helper
-# for that tier (scripts/fast-subagent.sh: bash, curl, jq): same environment
-# discovery, one bounded request, one Retry-After wait, exits non-zero on
-# every refusal, and prints which rung answered. Reviewed line by line —
-# it writes nothing to disk but two mktemp files it removes, and the bearer
-# reaches only curl's argv. The review below for the ORIGINAL pair is left
-# intact as history.
+# local-subagents and fast-subagent hold no credential: the router endpoint and
+# bearer arrive only from the environment, read at call time. Every call has a
+# timeout, no refusal authorizes a silent fallback or a provider key, and they
+# name no model id or host. fast-subagent's helper script sends one bounded
+# request, waits once on Retry-After, exits non-zero on every refusal, and
+# writes only two temporary files that it removes.
 #
 # The two Dryvist marketplace entries described below were reviewed for an
 # unattended agent holding standing credentials.
@@ -138,6 +126,23 @@
 # script, credential, host or model name and sends nothing anywhere itself. It
 # asks a person to approve the breakdown; the scheduled job that attaches it
 # states the written rules that take that place.
+#
+# The five skills for the areas of the coding loop were each read whole on
+# 2027-01-02. They are instructions only: no script, no login, no download.
+#
+#   - github-actions-hardening (github/awesome-copilot a76e5d4, MIT): reviews
+#     workflow files and reports; it changes nothing itself.
+#   - terraform-style-guide (hashicorp/agent-skills 5e30fa5, MPL-2.0): the
+#     maker's style rules. Its commands say `terraform`; OpenTofu takes the same
+#     subcommands. terraform-test from the same repository is left out, because
+#     its tests create real resources.
+#   - nix-workflow (olafkfreund/nix-skills f5c8e8b, MIT): forbids changes to the
+#     Nix settings, garbage collection and system switches without approval.
+#   - promql (grafana/skills dabe5c7, Apache-2.0): query patterns. Its examples
+#     can take a token on the curl command line, which our rules forbid.
+#   - field-extraction-and-cim-mapping (splunk/splunk-agent-skills 0b73ff9,
+#     Apache-2.0): drafts search-time configuration; it deploys nothing. The
+#     Splunk bundle already vendors it at the same path, so it excludes this one.
 # ---------------------------------------------------------------------------
 [
   {
@@ -195,5 +200,30 @@
     input = "mattpocock-skills";
     skill = "skills/engineering/to-tickets";
     target = "mattpocock/to-tickets";
+  }
+  {
+    input = "awesome-copilot";
+    skill = "skills/github-actions-hardening";
+    target = "github/github-actions-hardening";
+  }
+  {
+    input = "hashicorp-agent-skills";
+    skill = "plugins/terraform/skills/terraform-style-guide";
+    target = "hashicorp/terraform-style-guide";
+  }
+  {
+    input = "olafkfreund-nix-skills";
+    skill = "skills/nix-workflow";
+    target = "olafkfreund/nix-workflow";
+  }
+  {
+    input = "grafana-skills";
+    skill = "skills/grafana-core/promql";
+    target = "grafana/promql";
+  }
+  {
+    input = "splunk-agent-skills";
+    skill = "skills/field-extraction-and-cim-mapping";
+    target = "splunk/field-extraction-and-cim-mapping";
   }
 ]
