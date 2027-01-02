@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.45.2](https://github.com/jpe-nix/nix-hermes/compare/nix-hermes-v0.45.1...nix-hermes-v0.45.2) (2027-01-02)
+
+
+### Bug Fixes
+
+* **soul:** shorten the homelab-admin persona ([#390](https://github.com/jpe-nix/nix-hermes/issues/390)) ([01430ac](https://github.com/jpe-nix/nix-hermes/commit/01430ac070152eb754b8f735680929620a3e7fc7))
+
 ## [0.45.1](https://github.com/jpe-nix/nix-hermes/compare/nix-hermes-v0.45.0...nix-hermes-v0.45.1) (2027-01-01)
 
 
